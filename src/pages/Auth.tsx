@@ -208,7 +208,7 @@ const handleGoogle = async () => {
 
           <div className="relative my-5">
             <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border/60" /></div>
-            <div className="relative flex justify-center text-xs"><span className="bg-background/40 px-2 text-muted-foreground">or</span></div>
+            <div className="relative flex justify-center text-xs"><span className="bg-white px-2 text-muted-foreground">or</span></div>
           </div>
 
           <Button type="button" variant="outline" onClick={handleGoogle} disabled={loading} className="w-full">

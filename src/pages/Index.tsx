@@ -1,4 +1,3 @@
-
 import SEO from "@/components/SEO";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -15,7 +14,8 @@ import {
   Facebook,
   Linkedin,
   MapPin,
-  ExternalLink
+  ExternalLink,
+  CalendarCheck,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,15 +46,15 @@ type Stat = {
 };
 
 const stats: Stat[] = [
-  { label: "Communities", value: COMMUNITY_LIST.length, icon: Users },
-  { label: "Active Events", value: null, icon: Calendar, dynamic: "events" },
-  { label: "Innovation", value: 100, suffix: "%", icon: Rocket },
+  { label: "Active Communities", value: COMMUNITY_LIST.length, icon: Users },
+  { label: "Events Hosted", value: null, icon: CalendarCheck, dynamic: "events" },
+  { label: "Student Innovation", value: 100, suffix: "%", icon: Rocket },
 ];
 
 const EventCard = ({
   e,
   faded = false,
-  i = 0
+  i = 0,
 }: {
   e: EventRow;
   faded?: boolean;
@@ -62,80 +62,83 @@ const EventCard = ({
 }) => (
   <motion.div
     key={e.id}
-    initial={{ opacity: 0, y: 20 }}
+    initial={{ opacity: 0, y: 16 }}
     whileInView={{ opacity: 1, y: 0 }}
     viewport={{ once: true }}
-    transition={{ delay: i * 0.05 }}
-    className={`group glass rounded-xl overflow-hidden hover:border-gold/40 hover:shadow-glow-gold transition-smooth flex flex-col ${
-      faded ? "opacity-80 hover:opacity-100" : ""
+    transition={{ delay: Math.min(i, 6) * 0.05 }}
+    className={`group glass-card flex h-full flex-col overflow-hidden rounded-2xl ${
+      faded ? "opacity-90 hover:opacity-100" : ""
     }`}
   >
-    {e.poster_url ? (
-      <Link
-        to={`/events/${e.slug ?? e.id}`}
-        className="block aspect-[4/3] overflow-hidden bg-secondary"
-      >
+    <Link
+      to={`/events/${e.slug ?? e.id}`}
+      className="relative block aspect-[16/10] overflow-hidden bg-secondary"
+    >
+      {e.poster_url ? (
         <img
           src={e.poster_url}
           alt={e.name}
           loading="lazy"
-          className={`h-full w-full object-cover group-hover:scale-105 transition-transform duration-500 ${
-            faded ? "grayscale-[30%] group-hover:grayscale-0" : ""
+          className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+            faded ? "grayscale-[20%] group-hover:grayscale-0" : ""
           }`}
         />
-      </Link>
-    ) : (
-      <Link
-        to={`/events/${e.slug ?? e.id}`}
-        className="block aspect-[4/3] bg-gradient-emerald grid place-items-center text-primary-foreground"
-      >
-        <Calendar className="h-10 w-10 opacity-70" />
-      </Link>
-    )}
-
-    <div className="p-4 flex-1 flex flex-col">
-      <div className="flex items-center gap-2 text-xs text-gold uppercase tracking-wide">
-        <CommunityLogo community={e.community} size={18} />
+      ) : (
+        <div className="grid h-full w-full place-items-center bg-gradient-emerald text-primary-foreground">
+          <Calendar className="h-10 w-10 opacity-80" />
+        </div>
+      )}
+      <div className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-white/95 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground shadow-sm backdrop-blur-sm">
+        <CommunityLogo community={e.community} size={16} />
         {e.community}
       </div>
+    </Link>
 
+    <div className="flex flex-1 flex-col p-5">
       {e.collaborators && e.collaborators.length > 0 && (
-        <div className="mt-1 text-[10px] uppercase tracking-wide text-muted-foreground">
-          <span className="text-primary/80">× </span>
-          with {e.collaborators.join(", ")}
+        <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-primary">
+          × with {e.collaborators.join(", ")}
         </div>
       )}
 
-      <h3 className="mt-2 text-base font-semibold line-clamp-2">
+      <h3 className="text-base font-semibold leading-snug text-foreground line-clamp-2">
         {e.name}
       </h3>
 
-      {e.event_date && (
-        <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-          {new Date(e.event_date).toLocaleDateString()}
-          {e.venue && (
-            <>
-              · <MapPin className="h-3 w-3" /> {e.venue}
-            </>
+      {(e.event_date || e.venue) && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {e.event_date && (
+            <span className="inline-flex items-center gap-1">
+              <Calendar className="h-3.5 w-3.5 text-primary/70" />
+              {new Date(e.event_date).toLocaleDateString()}
+            </span>
           )}
-        </p>
+          {e.venue && (
+            <span className="inline-flex items-center gap-1 truncate">
+              <MapPin className="h-3.5 w-3.5 text-primary/70 shrink-0" />
+              <span className="truncate">{e.venue}</span>
+            </span>
+          )}
+        </div>
       )}
 
-      <Button
-        asChild
-        size="sm"
-        className={`mt-3 ${
-          faded
-            ? ""
-            : "bg-gradient-emerald text-primary-foreground shadow-glow-emerald"
-        }`}
-        variant={faded ? "outline" : "default"}
-      >
-        <Link to={`/events/${e.slug ?? e.id}`}>
-          Register / View
-          <ArrowRight className="ml-1 h-3 w-3" />
-        </Link>
-      </Button>
+      <div className="mt-auto pt-4">
+        <Button
+          asChild
+          size="sm"
+          className={`w-full justify-center ${
+            faded
+              ? "bg-white hover:bg-secondary/70"
+              : "bg-gradient-emerald text-primary-foreground shadow-sm hover:opacity-95"
+          }`}
+          variant={faded ? "outline" : "default"}
+        >
+          <Link to={`/events/${e.slug ?? e.id}`}>
+            {faded ? "View Event" : "Register / View"}
+            <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+          </Link>
+        </Button>
+      </div>
     </div>
   </motion.div>
 );
@@ -183,7 +186,7 @@ const Index = () => {
 
     return {
       upcoming: upcoming.slice(0, 6),
-      past: past.slice(0, 6)
+      past: past.slice(0, 6),
     };
   }, [events]);
 
@@ -197,157 +200,51 @@ const Index = () => {
 
       <AnnouncementBanner />
 
-      {/* HERO - SEO OPTIMISED */}
-      <section className="relative overflow-hidden">
-        <div className="container pt-16 pb-12 md:pt-24 md:pb-16 text-center">
+      {/* HERO */}
+      <section className="relative overflow-hidden border-b border-border/60 bg-white/55">
+        <div className="container pt-14 pb-14 md:pt-20 md:pb-20 text-center">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 py-1.5 text-xs text-primary mb-6"
+            transition={{ duration: 0.45 }}
+            className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/8 px-4 py-1.5 text-xs font-semibold text-primary mb-6"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            College of Engineering Perumon
+            College of Engineering Perumon · I&amp;E Portal
           </motion.div>
 
           <motion.h1
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.1 }}
-            className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight"
+            transition={{ duration: 0.5, delay: 0.08 }}
+            className="mx-auto max-w-4xl text-4xl font-bold tracking-tight text-foreground sm:text-5xl md:text-6xl"
           >
             Innovation &amp;{" "}
-            <span className="text-gradient-gold">
-              Entrepreneurship
-            </span>
-            <br />
-            <span className="block mt-2 text-gradient-emerald text-2xl md:text-4xl lg:text-5xl">
+            <span className="text-gradient-gold">Entrepreneurship</span>
+            <span className="mt-2 block text-2xl font-semibold text-gradient-emerald sm:text-3xl md:text-4xl">
               at College of Engineering Perumon
             </span>
           </motion.h1>
 
           <motion.p
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="mt-6 max-w-3xl mx-auto text-base md:text-lg text-muted-foreground"
+            transition={{ duration: 0.5, delay: 0.16 }}
+            className="mt-5 max-w-2xl mx-auto text-base md:text-lg text-muted-foreground leading-relaxed"
           >
-            IEprn is the Innovation and Entrepreneurship platform of
-            College of Engineering Perumon (CEP), Kollam, Kerala.
-            Discover student innovations, startup initiatives,
-            entrepreneurship programmes and campus activities through
-            IIC, IEDC, E-Cell, ED Club and R&amp;D Cell.
+            Discover student innovations, startup initiatives, entrepreneurship programmes, and campus activities across IIC, IEDC, E-Cell, ED Club, and R&amp;D Cell.
           </motion.p>
-        </div>
-      </section>
 
-      {/* UPCOMING EVENTS */}
-      <section className="py-10 md:py-14">
-        <div className="container">
-          <div className="flex items-end justify-between mb-6">
-            <div>
-              <h2 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-primary shadow-glow-emerald" />
-                Upcoming{" "}
-                <span className="text-gradient-emerald">Events</span>
-              </h2>
-
-              <p className="mt-1 text-sm text-muted-foreground">
-                Register now and join the next session.
-              </p>
-            </div>
-          </div>
-
-          {upcoming.length === 0 ? (
-            <div className="glass rounded-2xl p-8 text-center text-muted-foreground text-sm">
-              No upcoming events right now. Check back soon!
-            </div>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4">
-              {upcoming.map((e, i) => (
-                <EventCard key={e.id} e={e} i={i} />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* PAST EVENTS */}
-      {past.length > 0 && (
-        <section className="py-10 md:py-14">
-          <div className="container">
-            <div className="flex items-end justify-between mb-6">
-              <div>
-                <h2 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-gold shadow-glow-gold" />
-                  Past{" "}
-                  <span className="text-gradient-gold">Events</span>
-                </h2>
-
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Browse past sessions and their galleries.
-                </p>
-              </div>
-
-              <Button
-                asChild
-                variant="outline"
-                className="border-gold/40 hover:border-gold hover:text-gold"
-              >
-                <Link to="/past-events">
-                  View more
-                  <ArrowRight className="ml-1 h-4 w-4" />
-                </Link>
-              </Button>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4">
-              {past.map((e, i) => (
-                <EventCard key={e.id} e={e} faded i={i} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* STATS + CTA */}
-      <section className="py-12">
-        <div className="container">
-          <div className="grid grid-cols-3 gap-3 md:gap-6 max-w-3xl mx-auto">
-            {stats.map((s, i) => {
-              const Icon = s.icon;
-              const value =
-                s.dynamic === "events" ? events.length : s.value;
-
-              return (
-                <motion.div
-                  key={s.label}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 }}
-                  className="glass rounded-2xl p-4 md:p-6 text-center"
-                >
-                  <Icon className="h-5 w-5 text-primary mx-auto mb-2" />
-
-                  <div className="text-2xl md:text-4xl font-bold text-gradient-gold">
-                    {value}
-                    {s.suffix ?? ""}
-                  </div>
-
-                  <div className="text-xs md:text-sm text-muted-foreground mt-1">
-                    {s.label}
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.22 }}
+            className="mt-8 flex flex-wrap items-center justify-center gap-3"
+          >
             <Button
               asChild
               size="lg"
-              className="bg-gradient-emerald text-primary-foreground shadow-glow-emerald hover:scale-105 transition-smooth"
+              className="bg-gradient-emerald text-primary-foreground shadow-glow-emerald hover:opacity-95 transition-smooth"
             >
               <Link to="/auth?mode=signup">
                 Join the community
@@ -359,53 +256,156 @@ const Index = () => {
               asChild
               size="lg"
               variant="outline"
-              className="border-gold/40 hover:border-gold hover:text-gold"
+              className="bg-white border-border hover:border-primary/40 hover:bg-secondary/60"
             >
               <a href="#communities">Explore communities</a>
             </Button>
+          </motion.div>
+
+          {/* Integrated KPI Strip */}
+          <div className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
+            {stats.map((s, i) => {
+              const Icon = s.icon;
+              const value = s.dynamic === "events" ? events.length : s.value;
+
+              return (
+                <motion.div
+                  key={s.label}
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.26 + i * 0.06 }}
+                  className="glass-card flex items-center gap-4 rounded-2xl p-4 sm:p-5 text-left"
+                >
+                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <div className="text-2xl font-bold tabular-nums text-foreground">
+                      {value ?? 0}
+                      {s.suffix ?? ""}
+                    </div>
+                    <div className="text-xs font-medium text-muted-foreground">
+                      {s.label}
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </section>
 
+      {/* UPCOMING EVENTS */}
+      <section className="py-14 md:py-16">
+        <div className="container">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                What&apos;s Next
+              </p>
+              <h2 className="mt-1 text-2xl md:text-3xl font-bold text-foreground">
+                Upcoming <span className="text-gradient-emerald">Events</span>
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Register now and join the next campus session.
+              </p>
+            </div>
+          </div>
+
+          {upcoming.length === 0 ? (
+            <div className="glass rounded-2xl p-10 text-center">
+              <Calendar className="mx-auto h-9 w-9 text-muted-foreground/50 mb-2" />
+              <p className="text-sm font-medium text-foreground">No upcoming events right now</p>
+              <p className="mt-1 text-xs text-muted-foreground">Check back soon or browse our past events below.</p>
+            </div>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {upcoming.map((e, i) => (
+                <EventCard key={e.id} e={e} i={i} />
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* PAST EVENTS */}
+      {past.length > 0 && (
+        <section className="py-12 md:py-16 border-t border-border/60 bg-white/40">
+          <div className="container">
+            <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-gold">
+                  Archive
+                </p>
+                <h2 className="mt-1 text-2xl md:text-3xl font-bold text-foreground">
+                  Past <span className="text-gradient-gold">Events</span>
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Browse completed sessions, outcomes, and galleries.
+                </p>
+              </div>
+
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="bg-white border-border hover:border-primary/40 hover:text-primary"
+              >
+                <Link to="/past-events">
+                  View all events
+                  <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {past.map((e, i) => (
+                <EventCard key={e.id} e={e} faded i={i} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* COMMUNITIES */}
-      <section id="communities" className="py-16">
+      <section id="communities" className="py-16 border-t border-border/60">
         <div className="container">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 className="text-3xl md:text-5xl font-bold">
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+              Campus Ecosystem
+            </p>
+            <h2 className="mt-1 text-3xl md:text-4xl font-bold text-foreground">
               Our communities.{" "}
-              <span className="text-gradient-emerald">
-                One mission.
-              </span>
+              <span className="text-gradient-emerald">One mission.</span>
             </h2>
-
-            <p className="mt-4 text-muted-foreground">
-              Pick the community that matches your spark.
+            <p className="mt-3 text-sm md:text-base text-muted-foreground">
+              Pick the community that matches your spark and apply to join its executive team.
             </p>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {COMMUNITY_LIST.map((c, i) => (
               <motion.div
                 key={c.key}
-                initial={{ opacity: 0, y: 30 }}
+                initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
-                className="group glass rounded-2xl p-6 hover:border-primary/50 hover:shadow-glow-emerald transition-smooth"
+                transition={{ duration: 0.4, delay: Math.min(i, 6) * 0.06 }}
+                className="glass-card flex h-full flex-col rounded-2xl p-6"
               >
-                <div className="flex items-center justify-between">
-                  <CommunityLogo community={c.short} size={48} />
+                <div className="flex items-start justify-between gap-3">
+                  <CommunityLogo community={c.short} size={46} />
 
-                  <div className="flex gap-2">
+                  <div className="flex gap-1.5">
                     {c.social.instagram && (
                       <a
                         href={c.social.instagram}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-muted-foreground hover:text-primary transition-smooth"
+                        className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-secondary/40 text-muted-foreground hover:border-primary/40 hover:text-primary transition-smooth"
                         aria-label={`${c.short} Instagram`}
                       >
-                        <Instagram className="h-4 w-4" />
+                        <Instagram className="h-3.5 w-3.5" />
                       </a>
                     )}
 
@@ -414,10 +414,10 @@ const Index = () => {
                         href={c.social.facebook}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-muted-foreground hover:text-primary transition-smooth"
+                        className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-secondary/40 text-muted-foreground hover:border-primary/40 hover:text-primary transition-smooth"
                         aria-label={`${c.short} Facebook`}
                       >
-                        <Facebook className="h-4 w-4" />
+                        <Facebook className="h-3.5 w-3.5" />
                       </a>
                     )}
 
@@ -426,55 +426,54 @@ const Index = () => {
                         href={c.social.linkedin}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-muted-foreground hover:text-primary transition-smooth"
+                        className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-secondary/40 text-muted-foreground hover:border-primary/40 hover:text-primary transition-smooth"
                         aria-label={`${c.short} LinkedIn`}
                       >
-                        <Linkedin className="h-4 w-4" />
+                        <Linkedin className="h-3.5 w-3.5" />
                       </a>
                     )}
                   </div>
                 </div>
 
-                <h3 className="mt-5 text-xl font-semibold">
+                <h3 className="mt-5 text-lg font-bold text-foreground">
                   {c.short}
                 </h3>
 
-                <p className="text-sm text-muted-foreground">
+                <p className="text-xs font-medium text-muted-foreground">
                   {c.name}
                 </p>
 
-                <p className="mt-3 text-sm">
+                <p className="mt-3 flex-1 text-sm text-foreground/80 leading-relaxed">
                   {c.tagline}
                 </p>
 
-                <Button
-                  asChild
-                  variant="ghost"
-                  className="mt-5 -ml-3 group-hover:text-primary"
-                >
-                  {c.site_url ? (
-                    <a
-                      href={c.site_url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Apply for ExeCom
-                      <ExternalLink className="ml-1 h-4 w-4" />
-                    </a>
-                  ) : (
-                    <Link to={`/register/${c.key}`}>
-                      Apply for ExeCom
-                      <ArrowRight className="ml-1 h-4 w-4" />
-                    </Link>
-                  )}
-                </Button>
+                <div className="mt-5 pt-4 border-t border-border/70">
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-between px-2 text-primary hover:bg-primary/8 hover:text-primary"
+                  >
+                    {c.site_url ? (
+                      <a href={c.site_url} target="_blank" rel="noreferrer">
+                        Apply for ExeCom
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    ) : (
+                      <Link to={`/register/${c.key}`}>
+                        Apply for ExeCom
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    )}
+                  </Button>
+                </div>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* PUBLIC EXECOM */}
+      {/* LEADERSHIP & PUBLIC EXECOM */}
       <Leadership />
       <PublicExecom preview />
 
@@ -482,38 +481,37 @@ const Index = () => {
       <HighlightsGrid />
 
       {/* FOLLOW US */}
-      <section className="py-16">
+      <section className="py-14">
         <div className="container">
-          <div className="glass-strong rounded-3xl p-10 md:p-14 text-center">
-            <h2 className="text-2xl md:text-4xl font-bold">
-              Follow our{" "}
-              <span className="text-gradient-emerald">
-                communities
-              </span>
+          <div className="glass-strong rounded-3xl p-8 md:p-12 text-center">
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+              Stay Connected
+            </p>
+            <h2 className="mt-1 text-2xl md:text-3xl font-bold text-foreground">
+              Follow our <span className="text-gradient-emerald">communities</span>
             </h2>
-
-            <p className="mt-3 text-muted-foreground">
-              Stay in the loop with events, opportunities, and announcements.
+            <p className="mt-2 text-sm text-muted-foreground max-w-lg mx-auto">
+              Stay in the loop with campus events, startup calls, and announcements.
             </p>
 
-            <div className="mt-8 grid gap-6 md:grid-cols-3">
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               {COMMUNITY_LIST.map((c) => (
                 <div
                   key={c.key}
-                  className="flex flex-col items-center gap-3"
+                  className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-secondary/25 p-4"
                 >
-                  <div className="text-sm font-semibold">
+                  <div className="text-sm font-semibold text-foreground">
                     {c.short}
                   </div>
 
-                  <div className="flex gap-3">
+                  <div className="flex gap-2">
                     {c.social.instagram && (
                       <a
                         href={c.social.instagram}
                         target="_blank"
                         rel="noreferrer"
                         aria-label={`${c.short} Instagram`}
-                        className="grid h-10 w-10 place-items-center rounded-full border border-border hover:border-primary hover:text-primary hover:scale-110 hover:shadow-glow-emerald transition-smooth"
+                        className="grid h-9 w-9 place-items-center rounded-full border border-border bg-white text-muted-foreground hover:border-primary hover:text-primary hover:shadow-sm transition-smooth"
                       >
                         <Instagram className="h-4 w-4" />
                       </a>
@@ -525,7 +523,7 @@ const Index = () => {
                         target="_blank"
                         rel="noreferrer"
                         aria-label={`${c.short} Facebook`}
-                        className="grid h-10 w-10 place-items-center rounded-full border border-border hover:border-primary hover:text-primary hover:scale-110 hover:shadow-glow-emerald transition-smooth"
+                        className="grid h-9 w-9 place-items-center rounded-full border border-border bg-white text-muted-foreground hover:border-primary hover:text-primary hover:shadow-sm transition-smooth"
                       >
                         <Facebook className="h-4 w-4" />
                       </a>
@@ -537,7 +535,7 @@ const Index = () => {
                         target="_blank"
                         rel="noreferrer"
                         aria-label={`${c.short} LinkedIn`}
-                        className="grid h-10 w-10 place-items-center rounded-full border border-border hover:border-primary hover:text-primary hover:scale-110 hover:shadow-glow-emerald transition-smooth"
+                        className="grid h-9 w-9 place-items-center rounded-full border border-border bg-white text-muted-foreground hover:border-primary hover:text-primary hover:shadow-sm transition-smooth"
                       >
                         <Linkedin className="h-4 w-4" />
                       </a>

@@ -83,7 +83,7 @@ const ExecomCommunity = () => {
     return (
       <div
         key={m.id}
-        className={`glass rounded-xl p-4 transition-smooth hover:border-primary/40 ${highlight ? "border border-primary/40" : ""}`}
+        className={`glass-card flex h-full flex-col rounded-2xl p-4 ${highlight ? "border-primary/40 ring-1 ring-primary/15" : ""}`}
       >
         <div className="flex items-center gap-3">
           {m.photo_url ? (

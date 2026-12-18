@@ -6,10 +6,20 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Calendar, CheckCircle2, XCircle, Send } from "lucide-react";
+import { Calendar, CheckCircle2, XCircle, Send, ArrowRight, MapPin } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
-type Event = { id: string; slug: string | null; name: string; community: string; event_date: string | null; venue: string | null; poster_url: string | null; status: string; collaborators?: string[] | null };
+type Event = {
+  id: string;
+  slug: string | null;
+  name: string;
+  community: string;
+  event_date: string | null;
+  venue: string | null;
+  poster_url: string | null;
+  status: string;
+  collaborators?: string[] | null;
+};
 
 export const StudentTabs = () => {
   const { user } = useAuth();
@@ -70,12 +80,32 @@ export const StudentTabs = () => {
   };
 
   return (
-    <Tabs defaultValue="registered" className="mt-10">
-      <TabsList className="glass flex-wrap h-auto">
-        <TabsTrigger value="registered">Registered ({upcoming.length})</TabsTrigger>
-        <TabsTrigger value="participated">Participated ({participated.length})</TabsTrigger>
-        <TabsTrigger value="missed">Missed ({missed.length})</TabsTrigger>
-        <TabsTrigger value="feedback">Feedback</TabsTrigger>
+    <Tabs defaultValue="registered">
+      <TabsList className="h-auto flex-wrap justify-start gap-1 rounded-xl border border-border bg-white p-1.5 shadow-sm">
+        <TabsTrigger
+          value="registered"
+          className="rounded-lg px-3.5 py-2 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+        >
+          Registered ({upcoming.length})
+        </TabsTrigger>
+        <TabsTrigger
+          value="participated"
+          className="rounded-lg px-3.5 py-2 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+        >
+          Participated ({participated.length})
+        </TabsTrigger>
+        <TabsTrigger
+          value="missed"
+          className="rounded-lg px-3.5 py-2 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+        >
+          Missed ({missed.length})
+        </TabsTrigger>
+        <TabsTrigger
+          value="feedback"
+          className="rounded-lg px-3.5 py-2 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+        >
+          Feedback
+        </TabsTrigger>
       </TabsList>
 
       <TabsContent value="registered" className="mt-4">
@@ -87,16 +117,16 @@ export const StudentTabs = () => {
       <TabsContent value="missed" className="mt-4">
         <EventGrid events={missed} empty="No missed events." badge="missed" />
         {missed.length > 0 && pastEvents.length > 0 && (
-          <p className="text-xs text-muted-foreground mt-3">Tip: explore past events you might've enjoyed.</p>
+          <p className="text-xs text-muted-foreground mt-3">Tip: explore past events you might&apos;ve enjoyed.</p>
         )}
       </TabsContent>
       <TabsContent value="feedback" className="mt-4">
-        <div className="glass rounded-xl p-5 max-w-xl">
-          <h3 className="font-semibold">Share your feedback</h3>
+        <div className="glass-card rounded-2xl p-6 max-w-xl">
+          <h3 className="font-semibold text-foreground">Share your feedback</h3>
           <p className="text-xs text-muted-foreground mt-1">Tell admins how we can improve events and the portal.</p>
-          <Textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} rows={5} className="mt-3" placeholder="Your feedback..." />
-          <Button onClick={submitFeedback} disabled={!feedback.trim()} className="mt-3 bg-gradient-emerald text-primary-foreground">
-            <Send className="h-4 w-4 mr-1" />Send
+          <Textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} rows={4} className="mt-3 bg-secondary/30" placeholder="Write your suggestions or feedback..." />
+          <Button onClick={submitFeedback} disabled={!feedback.trim()} className="mt-3 bg-gradient-emerald text-primary-foreground shadow-sm">
+            <Send className="h-4 w-4 mr-1.5" />Send Feedback
           </Button>
         </div>
       </TabsContent>
@@ -105,24 +135,52 @@ export const StudentTabs = () => {
 };
 
 const EventGrid = ({ events, empty, badge }: { events: Event[]; empty: string; badge?: "present" | "missed" }) => {
-  if (events.length === 0) return <div className="glass rounded-2xl p-8 text-center text-muted-foreground">{empty}</div>;
+  if (events.length === 0) {
+    return <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">{empty}</div>;
+  }
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {events.map((e) => (
-        <div key={e.id} className="glass rounded-xl p-5">
-          <div className="flex items-center gap-2 text-xs text-gold uppercase">
-            <Calendar className="h-3 w-3" />{e.community}
-            {badge === "present" && <Badge className="ml-auto bg-primary/20 text-primary border-primary/40"><CheckCircle2 className="h-3 w-3 mr-1" />Present</Badge>}
-            {badge === "missed" && <Badge variant="destructive" className="ml-auto"><XCircle className="h-3 w-3 mr-1" />Missed</Badge>}
+        <div key={e.id} className="glass-card flex h-full flex-col rounded-2xl p-5">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1 font-semibold uppercase tracking-wide text-gold">
+              <Calendar className="h-3 w-3" />
+              {e.community}
+            </span>
+            {badge === "present" && (
+              <Badge className="ml-auto bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50">
+                <CheckCircle2 className="h-3 w-3 mr-1" />Present
+              </Badge>
+            )}
+            {badge === "missed" && (
+              <Badge variant="destructive" className="ml-auto">
+                <XCircle className="h-3 w-3 mr-1" />Missed
+              </Badge>
+            )}
           </div>
-          <h3 className="mt-2 font-semibold">{e.name}</h3>
+          <h3 className="mt-2 font-semibold text-foreground line-clamp-2">{e.name}</h3>
           {e.collaborators && e.collaborators.length > 0 && (
             <p className="text-[11px] text-muted-foreground mt-1">with {e.collaborators.join(", ")}</p>
           )}
-          {e.event_date && <p className="text-xs text-muted-foreground mt-1">{new Date(e.event_date).toLocaleDateString()} · {e.venue ?? "TBA"}</p>}
-          <Button asChild size="sm" variant="ghost" className="mt-3 px-2 text-primary">
-            <Link to={`/events/${e.slug ?? e.id}`}>View</Link>
-          </Button>
+          {e.event_date && (
+            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1.5">
+              <span>{new Date(e.event_date).toLocaleDateString()}</span>
+              {e.venue && (
+                <>
+                  <span>·</span>
+                  <MapPin className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{e.venue}</span>
+                </>
+              )}
+            </p>
+          )}
+          <div className="mt-auto pt-4">
+            <Button asChild size="sm" variant="outline" className="w-full bg-white h-8 text-xs">
+              <Link to={`/events/${e.slug ?? e.id}`}>
+                View Event <ArrowRight className="ml-1.5 h-3 w-3" />
+              </Link>
+            </Button>
+          </div>
         </div>
       ))}
     </div>

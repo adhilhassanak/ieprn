@@ -106,7 +106,7 @@ const PastEvents = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: Math.min(i, 8) * 0.04 }}
-                className="group glass rounded-xl overflow-hidden hover:border-gold/40 hover:shadow-glow-gold transition-smooth flex flex-col"
+                className="group glass-card rounded-2xl overflow-hidden flex h-full flex-col"
               >
                 <Link to={`/events/${e.slug ?? e.id}`} className="block aspect-[4/3] overflow-hidden bg-secondary">
                   {e.poster_url ? (
@@ -139,11 +139,13 @@ const PastEvents = () => {
                       {e.venue && <> · <MapPin className="h-3 w-3" /> {e.venue}</>}
                     </p>
                   )}
-                  <Button asChild size="sm" variant="outline" className="mt-3">
-                    <Link to={`/events/${e.slug ?? e.id}`}>
-                      View event <ArrowRight className="ml-1 h-3 w-3" />
-                    </Link>
-                  </Button>
+                  <div className="mt-auto pt-4">
+                    <Button asChild size="sm" variant="outline" className="w-full bg-white hover:bg-secondary/70">
+                      <Link to={`/events/${e.slug ?? e.id}`}>
+                        View event <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                      </Link>
+                    </Button>
+                  </div>
                 </div>
               </motion.div>
             ))}

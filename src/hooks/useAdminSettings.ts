@@ -13,14 +13,16 @@ export interface AdminSettings {
   theme_mode?: "light" | "dark";
 }
 
-export const applyThemeMode = (mode: "light" | "dark") => {
+/** Light mode is enforced across the entire application. */
+export const applyThemeMode = (_mode: "light" | "dark" = "light") => {
   const root = document.documentElement;
-  root.classList.remove("light", "dark");
-  root.classList.add(mode);
+  root.classList.remove("dark");
+  root.classList.add("light");
 };
 
 const hexToHsl = (hex: string): string => {
   const m = hex.replace("#", "");
+  if (m.length < 6) return "152 54% 31%";
   const r = parseInt(m.substring(0, 2), 16) / 255;
   const g = parseInt(m.substring(2, 4), 16) / 255;
   const b = parseInt(m.substring(4, 6), 16) / 255;
@@ -46,19 +48,22 @@ export const applyTheme = (
   extras?: { secondary?: string; button?: string; gradientFrom?: string; gradientTo?: string },
 ) => {
   const root = document.documentElement;
-  root.style.setProperty("--primary", hexToHsl(primaryHex));
-  root.style.setProperty("--ring", hexToHsl(primaryHex));
-  root.style.setProperty("--gold", hexToHsl(accentHex));
-  if (extras?.secondary) root.style.setProperty("--secondary", hexToHsl(extras.secondary));
+  if (primaryHex) {
+    root.style.setProperty("--primary", hexToHsl(primaryHex));
+    root.style.setProperty("--ring", hexToHsl(primaryHex));
+  }
+  if (accentHex) {
+    root.style.setProperty("--gold", hexToHsl(accentHex));
+  }
   if (extras?.button) root.style.setProperty("--button-bg", hexToHsl(extras.button));
   if (extras?.gradientFrom) root.style.setProperty("--gradient-from", extras.gradientFrom);
   if (extras?.gradientTo) root.style.setProperty("--gradient-to", extras.gradientTo);
 };
 
 export const THEME_PRESETS = {
-  navy:    { primary: "#1d4ed8", accent: "#f5c542", label: "Navy" },
-  royal:   { primary: "#2563eb", accent: "#60a5fa", label: "Royal Blue" },
-  gold:    { primary: "#b8860b", accent: "#facc15", label: "Royal Gold" },
+  evergreen: { primary: "#247a4d", accent: "#c47d12", label: "Evergreen" },
+  navy:      { primary: "#1d4ed8", accent: "#c47d12", label: "Academic Blue" },
+  teal:      { primary: "#0f766e", accent: "#d97706", label: "Emerald Teal" },
 } as const;
 export type ThemePresetKey = keyof typeof THEME_PRESETS;
 
@@ -69,9 +74,9 @@ export const applyGlass = (alpha: number, blurPx: number) => {
 };
 
 export const loadGlassPrefs = () => {
-  const a = parseFloat(localStorage.getItem("glassAlpha") || "0.55");
-  const b = parseInt(localStorage.getItem("glassBlur") || "16", 10);
-  return { alpha: isNaN(a) ? 0.55 : a, blur: isNaN(b) ? 16 : b };
+  const a = parseFloat(localStorage.getItem("glassAlpha") || "0.9");
+  const b = parseInt(localStorage.getItem("glassBlur") || "14", 10);
+  return { alpha: isNaN(a) ? 0.9 : a, blur: isNaN(b) ? 14 : b };
 };
 
 export const saveGlassPrefs = (alpha: number, blur: number) => {
@@ -84,6 +89,7 @@ export function useAdminSettings() {
   const [settings, setSettings] = useState<AdminSettings | null>(null);
 
   const load = async () => {
+    applyThemeMode("light");
     const { alpha, blur } = loadGlassPrefs();
     applyGlass(alpha, blur);
     const { data } = await supabase.from("admin_settings").select("*").limit(1).maybeSingle();
@@ -95,10 +101,8 @@ export function useAdminSettings() {
         gradientFrom: (data as any).gradient_from,
         gradientTo: (data as any).gradient_to,
       });
-      applyThemeMode(((data as any).theme_mode as "light" | "dark") ?? "dark");
-    } else {
-      applyThemeMode("dark");
     }
+    applyThemeMode("light");
   };
 
   useEffect(() => { load(); }, []);

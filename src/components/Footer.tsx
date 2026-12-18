@@ -1,4 +1,5 @@
-import { Instagram, Facebook, Linkedin, Mail } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Instagram, Facebook, Linkedin, Mail, Sparkles } from "lucide-react";
 import { COMMUNITY_LIST } from "@/lib/communities";
 
 const socialIcon = (k: "instagram" | "facebook" | "linkedin") => {
@@ -9,31 +10,45 @@ const socialIcon = (k: "instagram" | "facebook" | "linkedin") => {
 
 export const Footer = () => {
   return (
-    <footer className="mt-24 border-t border-border/50 glass">
-      <div className="container py-12 grid gap-10 md:grid-cols-4">
-        <div>
-          <h3 className="text-lg font-semibold text-gradient-gold">I&E Community Portal</h3>
-          <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
+    <footer className="mt-20 border-t border-border bg-white/95">
+      <div className="container py-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="space-y-3">
+          <Link to="/" className="inline-flex items-center gap-2">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-emerald text-primary-foreground shadow-sm">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <span className="text-base font-bold text-foreground">
+              I&amp;E <span className="text-primary">Community Portal</span>
+            </span>
+          </Link>
+          <p className="text-sm text-muted-foreground leading-relaxed">
             Empowering students through innovation, entrepreneurship, and community-driven events at the College of Engineering Perumon.
           </p>
         </div>
 
         <div>
-          <h4 className="text-sm font-semibold text-foreground mb-3">Communities</h4>
-          <ul className="space-y-2 text-sm text-muted-foreground">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+            Communities
+          </h4>
+          <ul className="space-y-2 text-sm text-foreground/80">
             {COMMUNITY_LIST.map((c) => (
-              <li key={c.key} className="hover:text-primary transition-smooth">{c.short} — {c.name}</li>
+              <li key={c.key} className="hover:text-primary transition-smooth">
+                <span className="font-medium text-foreground">{c.short}</span>
+                <span className="text-muted-foreground"> — {c.name}</span>
+              </li>
             ))}
           </ul>
         </div>
 
         <div>
-          <h4 className="text-sm font-semibold text-foreground mb-3">Follow Us</h4>
-          <div className="space-y-3">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+            Follow Us
+          </h4>
+          <div className="space-y-2.5">
             {COMMUNITY_LIST.map((c) => (
               <div key={c.key} className="flex items-center gap-3">
-                <span className="text-xs w-14 text-muted-foreground">{c.short}</span>
-                <div className="flex items-center gap-2">
+                <span className="text-xs font-medium w-14 text-muted-foreground">{c.short}</span>
+                <div className="flex items-center gap-1.5">
                   {(["instagram", "facebook", "linkedin"] as const).map((k) => {
                     const url = c.social[k];
                     if (!url) return null;
@@ -45,9 +60,9 @@ export const Footer = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`${c.short} on ${k}`}
-                        className="grid h-8 w-8 place-items-center rounded-md border border-border/60 text-muted-foreground hover:text-primary hover:border-primary/60 hover:scale-110 hover:shadow-glow-emerald transition-smooth"
+                        className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-secondary/40 text-muted-foreground hover:text-primary hover:border-primary/50 hover:bg-primary/5 transition-smooth"
                       >
-                        <Icon className="h-4 w-4" />
+                        <Icon className="h-3.5 w-3.5" />
                       </a>
                     );
                   })}
@@ -58,18 +73,30 @@ export const Footer = () => {
         </div>
 
         <div>
-          <h4 className="text-sm font-semibold text-foreground mb-3">Faculty Coordinator</h4>
-          <p className="text-sm text-muted-foreground">Ms Beenu Mary</p>
-          <p className="text-xs text-muted-foreground mt-1">Asst. Professor, EEE Dept</p>
-          <a href="mailto:" className="mt-3 inline-flex items-center gap-2 text-xs text-primary hover:text-primary-glow transition-smooth">
-            <Mail className="h-3 w-3" /> Contact
-          </a>
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+            Faculty Coordinator
+          </h4>
+          <div className="rounded-xl border border-border bg-secondary/35 p-4">
+            <p className="text-sm font-semibold text-foreground">Ms Beenu Mary</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Asst. Professor, EEE Dept</p>
+            <a
+              href="mailto:ieprn.coep@gmail.com"
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+            >
+              <Mail className="h-3.5 w-3.5" /> Contact Coordinator
+            </a>
+          </div>
         </div>
       </div>
-      <div className="border-t border-border/40">
-        <div className="container py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+
+      <div className="border-t border-border/80 bg-secondary/25">
+        <div className="container py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
           <span>© {new Date().getFullYear()} College of Engineering Perumon · I&amp;E Community Portal</span>
-          <a href="/trust" className="hover:text-primary transition-smooth">Trust &amp; Security</a>
+          <div className="flex items-center gap-4">
+            <Link to="/past-events" className="hover:text-primary transition-smooth">Past Events</Link>
+            <Link to="/gallery" className="hover:text-primary transition-smooth">Gallery</Link>
+            <Link to="/trust" className="hover:text-primary transition-smooth">Trust &amp; Security</Link>
+          </div>
         </div>
       </div>
     </footer>

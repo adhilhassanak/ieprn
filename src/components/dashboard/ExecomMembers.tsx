@@ -95,16 +95,16 @@ export const ExecomMembers = () => {
           Object.values(g.heads).reduce((s, h) => s + (h.head ? 1 : 0) + h.members.length, 0);
         return (
           <Collapsible key={c} defaultOpen>
-            <div className="glass-strong rounded-2xl overflow-hidden">
-              <CollapsibleTrigger className="w-full p-4 flex items-center justify-between hover:bg-muted/30">
+            <div className="rounded-2xl border border-border bg-white shadow-sm overflow-hidden">
+              <CollapsibleTrigger className="w-full px-5 py-4 flex items-center justify-between hover:bg-secondary/40 transition-smooth">
                 <div className="flex items-center gap-3">
                   <Badge className="bg-gradient-emerald text-primary-foreground">{c}</Badge>
-                  <span className="text-sm text-muted-foreground">{total} members</span>
+                  <span className="text-xs font-medium text-muted-foreground">{total} members</span>
                 </div>
-                <ChevronDown className="h-4 w-4" />
+                <ChevronDown className="h-4 w-4 text-muted-foreground" />
               </CollapsibleTrigger>
 
-              <CollapsibleContent className="px-4 pb-4 space-y-5">
+              <CollapsibleContent className="px-5 pb-5 pt-2 space-y-5 border-t border-border/60">
                 {g.leads.length > 0 && (
                   <Section label="Leads" members={g.leads} canSeeContacts={canSeeContacts} />
                 )}
@@ -167,8 +167,8 @@ const MemberCard = ({
   highlight?: boolean;
 }) => (
   <div
-    className={`glass rounded-xl p-4 flex gap-3 ${
-      highlight ? "border border-primary/40" : ""
+    className={`glass-card rounded-xl p-4 flex gap-3 ${
+      highlight ? "border-primary/40 ring-1 ring-primary/15" : ""
     }`}
   >
     {m.photo_url ? (

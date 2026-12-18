@@ -92,12 +92,12 @@ const Gallery = () => {
                 viewport={{ once: true }}
                 transition={{ delay: (i % 8) * 0.04 }}
                 onClick={() => setOpen(g)}
-                className="group relative aspect-square overflow-hidden rounded-xl glass hover:border-primary/50 transition-smooth"
+                className="group relative aspect-square overflow-hidden rounded-2xl border border-border bg-white shadow-sm hover:border-primary/40 hover:shadow-elevated transition-smooth"
               >
-                <img src={g.image_url} alt={g.caption ?? g.events?.name ?? "gallery"} loading="lazy" className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                <div className="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-background/95 to-transparent text-xs">
-                  <div className="font-medium truncate">{g.events?.name}</div>
-                  <div className="text-[10px] text-gold">{g.events?.community}</div>
+                <img src={g.image_url} alt={g.caption ?? g.events?.name ?? "gallery"} loading="lazy" className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-transparent text-left text-xs text-white">
+                  <div className="font-semibold truncate">{g.events?.name}</div>
+                  <div className="text-[10px] font-medium text-amber-300">{g.events?.community}</div>
                 </div>
               </motion.button>
             ))}
@@ -105,12 +105,12 @@ const Gallery = () => {
         )}
 
         {open && (
-          <button onClick={() => setOpen(null)} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-md flex items-center justify-center p-6">
+          <button onClick={() => setOpen(null)} className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-6">
             <div className="max-w-3xl w-full" onClick={(e) => e.stopPropagation()}>
-              <img src={open.image_url} alt={open.caption ?? "gallery"} className="w-full max-h-[70vh] object-contain rounded-2xl shadow-elevated" />
-              <div className="mt-4 glass-strong rounded-xl p-4 text-left">
-                <div className="text-xs text-gold uppercase tracking-wide flex items-center gap-1"><Calendar className="h-3 w-3" />{open.events?.community}</div>
-                <h3 className="mt-1 text-lg font-semibold">{open.events?.name}</h3>
+              <img src={open.image_url} alt={open.caption ?? "gallery"} className="w-full max-h-[70vh] object-contain rounded-2xl shadow-2xl bg-black/20" />
+              <div className="mt-4 rounded-2xl border border-border bg-white p-5 text-left shadow-elevated">
+                <div className="text-xs font-semibold text-gold uppercase tracking-wide flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" />{open.events?.community}</div>
+                <h3 className="mt-1 text-lg font-bold text-foreground">{open.events?.name}</h3>
                 {open.caption && <p className="text-sm text-muted-foreground mt-1">{open.caption}</p>}
                 {open.events?.description && <p className="text-sm text-muted-foreground mt-2 whitespace-pre-wrap">{open.events.description}</p>}
               </div>

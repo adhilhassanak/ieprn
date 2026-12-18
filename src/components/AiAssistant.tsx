@@ -32,10 +32,10 @@ function downloadPdf(text: string) {
 function Bubble({ m }: { m: Msg }) {
   const parts = m.content.split(/<<<REQUEST|REQUEST>>>/);
   return (
-    <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap ${m.role === "user" ? "ml-auto bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>
+    <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap ${m.role === "user" ? "ml-auto bg-primary text-primary-foreground shadow-sm" : "bg-secondary/80 text-foreground border border-border/60"}`}>
       {parts.map((p, i) =>
         i % 2 === 1 ? (
-          <div key={i} className="my-2 rounded-lg border border-border bg-background p-3 text-foreground">
+          <div key={i} className="my-2 rounded-lg border border-border bg-white p-3 text-foreground shadow-sm">
             <div className="font-serif text-[13px]">{p.trim()}</div>
             <Button size="sm" className="mt-2" onClick={() => downloadPdf(p)}><Download className="h-3.5 w-3.5 mr-1" />Download PDF</Button>
           </div>
@@ -97,37 +97,58 @@ export function AiAssistant() {
         <button
           aria-label="Open AI assistant"
           onClick={() => setOpen(true)}
-          className="fixed bottom-5 right-5 z-50 h-14 w-14 rounded-full bg-gradient-emerald text-primary-foreground shadow-glow-emerald grid place-items-center hover:scale-105 transition-smooth print:hidden"
+          className="fixed bottom-5 right-5 z-50 h-13 w-13 rounded-full bg-gradient-emerald text-primary-foreground shadow-elevated grid place-items-center hover:scale-105 transition-smooth print:hidden p-3.5"
         >
           <Bot className="h-6 w-6" />
         </button>
       )}
       {open && (
-        <div className="fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] max-w-sm h-[70vh] max-h-[600px] flex flex-col rounded-2xl border border-border bg-background shadow-2xl print:hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-            <div className="flex items-center gap-2 font-semibold"><Bot className="h-5 w-5 text-primary" />IEprn Assistant</div>
-            <button aria-label="Close assistant" onClick={() => setOpen(false)}><X className="h-5 w-5" /></button>
+        <div className="fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] max-w-sm h-[70vh] max-h-[600px] flex flex-col rounded-2xl border border-border bg-white shadow-2xl print:hidden overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-secondary/40">
+            <div className="flex items-center gap-2 font-semibold text-foreground">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-primary/10 text-primary">
+                <Bot className="h-4 w-4" />
+              </span>
+              IEprn Assistant
+            </div>
+            <button
+              aria-label="Close assistant"
+              onClick={() => setOpen(false)}
+              className="rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground transition-smooth"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
-          <div className="flex-1 overflow-y-auto p-3 space-y-2">
+          <div className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-background/50">
             {msgs.length === 0 && (
               <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">Hi! I can help you use this website and write requests (download as PDF). I run free on your own device — the first message downloads the AI once (about 1 GB).</p>
+                <p className="text-xs text-muted-foreground leading-relaxed rounded-xl bg-white border border-border p-3">
+                  Hi! I can help you use this website and write requests (download as PDF). I run free on your own device — the first message downloads the AI once (about 1 GB).
+                </p>
                 {QUICK.map((q) => (
-                  <button key={q} onClick={() => send(q)} className="block w-full text-left text-xs rounded-lg border border-border px-3 py-2 hover:bg-muted">{q}</button>
+                  <button
+                    key={q}
+                    onClick={() => send(q)}
+                    className="block w-full text-left text-xs rounded-xl border border-border bg-white px-3 py-2.5 hover:border-primary/40 hover:bg-primary/5 transition-smooth"
+                  >
+                    {q}
+                  </button>
                 ))}
               </div>
             )}
             {msgs.map((m, i) => <Bubble key={i} m={m} />)}
-            {busy && <div className="text-xs text-muted-foreground flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />{loadingText || "Thinking…"}</div>}
+            {busy && <div className="text-xs text-muted-foreground flex items-center gap-1.5 px-1"><Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />{loadingText || "Thinking…"}</div>}
             <div ref={endRef} />
           </div>
-          <div className="p-2 border-t border-border flex gap-2">
+          <div className="p-2.5 border-t border-border bg-white flex gap-2">
             <Textarea
-              rows={1} value={input} placeholder="Ask anything…" className="min-h-[40px] resize-none"
+              rows={1} value={input} placeholder="Ask anything…" className="min-h-[40px] resize-none bg-secondary/40"
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
             />
-            <Button size="icon" onClick={() => send()} disabled={busy || !input.trim()} aria-label="Send"><Send className="h-4 w-4" /></Button>
+            <Button size="icon" onClick={() => send()} disabled={busy || !input.trim()} aria-label="Send" className="shrink-0">
+              <Send className="h-4 w-4" />
+            </Button>
           </div>
         </div>
       )}

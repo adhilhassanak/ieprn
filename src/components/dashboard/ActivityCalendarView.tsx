@@ -82,57 +82,65 @@ export const ActivityCalendarView = () => {
     .sort((a, b) => +new Date(b.event_date) - +new Date(a.event_date));
 
   const renderTable = (rows: typeof items, expiredRows = false) => (
-    <div className={`glass rounded-2xl p-4 overflow-auto ${expiredRows ? "opacity-70" : ""}`}>
+    <div className={`rounded-2xl border border-border bg-white shadow-sm overflow-x-auto ${expiredRows ? "opacity-75" : ""}`}>
       <table className="w-full text-sm min-w-[760px]">
-        <thead className="text-left text-xs uppercase text-muted-foreground">
+        <thead className="bg-secondary/60 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border">
           <tr>
-            <th className="p-2">Community</th>
-            <th className="p-2">Event Name</th>
-            <th className="p-2">Event Date</th>
-            <th className="p-2">Your Role</th>
-            <th className="p-2">Coordinators</th>
-            <th className="p-2">Volunteers</th>
-            <th className="p-2">More</th>
+            <th className="px-4 py-3">Community</th>
+            <th className="px-4 py-3">Event Name</th>
+            <th className="px-4 py-3">Event Date</th>
+            <th className="px-4 py-3">Your Role</th>
+            <th className="px-4 py-3">Coordinators</th>
+            <th className="px-4 py-3">Volunteers</th>
+            <th className="px-4 py-3">Actions</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-border/60">
           {rows.map((e) => (
-            <tr key={e.id} className="border-t border-border/50 align-top">
-              <td className="p-2"><Badge variant="outline">{e.community}</Badge></td>
-              <td className="p-2 font-medium">
+            <tr key={e.id} className="align-top hover:bg-secondary/25 transition-smooth">
+              <td className="px-4 py-3">
+                <Badge variant="outline" className="bg-white">{e.community}</Badge>
+              </td>
+              <td className="px-4 py-3 font-medium text-foreground">
                 {e.event_name}
                 {expiredRows && (
                   <Badge variant="secondary" className="ml-2 text-[10px]">Expired</Badge>
                 )}
               </td>
-              <td className="p-2 whitespace-nowrap">{new Date(e.event_date).toLocaleDateString()}</td>
-              <td className="p-2"><Badge className="text-[10px]">{e.myRole}</Badge></td>
-              <td className="p-2">
+              <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
+                {new Date(e.event_date).toLocaleDateString()}
+              </td>
+              <td className="px-4 py-3">
+                <Badge className="bg-primary/10 text-primary border border-primary/20 text-[10px] hover:bg-primary/15">
+                  {e.myRole}
+                </Badge>
+              </td>
+              <td className="px-4 py-3">
                 {e.coordinators?.length ? (
                   <div className="flex flex-wrap gap-1 max-w-[200px]">
                     {e.coordinators.map((n) => (
                       <Badge key={`${e.id}-c-${n}`} variant="secondary" className="text-[10px]">{n}</Badge>
                     ))}
                   </div>
-                ) : <span className="text-muted-foreground">-</span>}
+                ) : <span className="text-muted-foreground">—</span>}
               </td>
-              <td className="p-2">
+              <td className="px-4 py-3">
                 {e.volunteers?.length ? (
                   <div className="flex flex-wrap gap-1 max-w-[240px]">
                     {e.volunteers.map((n) => (
-                      <Badge key={`${e.id}-v-${n}`} variant="outline" className="text-[10px]">{n}</Badge>
+                      <Badge key={`${e.id}-v-${n}`} variant="outline" className="text-[10px] bg-white">{n}</Badge>
                     ))}
                   </div>
-                ) : <span className="text-muted-foreground">-</span>}
+                ) : <span className="text-muted-foreground">—</span>}
               </td>
-              <td className="p-2">
+              <td className="px-4 py-3">
                 <div className="flex flex-wrap gap-2">
                   {e.know_more_link && (
                     <a
                       href={e.know_more_link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:opacity-90 transition"
+                      className="inline-flex items-center rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 transition"
                     >
                       {e.button_text || "Know More"}
                     </a>
@@ -142,14 +150,14 @@ export const ActivityCalendarView = () => {
                       href={e.whatsapp_group_link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-md border border-primary/50 px-3 py-1 text-xs font-medium hover:bg-primary/10 transition"
+                      className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary transition"
                     >
                       <MessageCircle className="h-3 w-3" />
                       Join WhatsApp
                     </a>
                   )}
                   {!e.know_more_link && !e.whatsapp_group_link && (
-                    <span className="text-muted-foreground">-</span>
+                    <span className="text-muted-foreground">—</span>
                   )}
                 </div>
               </td>
@@ -161,26 +169,29 @@ export const ActivityCalendarView = () => {
   );
 
   return (
-    <section className="mt-12 space-y-4">
-      <h2 className="text-xl font-semibold flex items-center gap-2">
+    <section className="border-t border-border/70 pt-8 space-y-4">
+      <div className="flex items-center gap-2.5">
         <CalendarDays className="h-5 w-5 text-primary" />
-        My Coordinating Activities
-      </h2>
+        <div>
+          <h2 className="text-xl font-bold text-foreground">My Coordinating Activities</h2>
+          <p className="text-xs text-muted-foreground">Activity calendar assignments where you are listed as coordinator or volunteer.</p>
+        </div>
+      </div>
 
       {items.length === 0 ? (
-        <div className="glass rounded-2xl p-6 text-sm text-muted-foreground">
+        <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">
           You are not assigned as a coordinator or volunteer for any activity yet.
         </div>
       ) : (
-        <>
+        <div className="space-y-4">
           {upcoming.length > 0 && renderTable(upcoming)}
           {expired.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-sm font-medium text-muted-foreground">Expired</h3>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Completed / Past</h3>
               {renderTable(expired, true)}
             </div>
           )}
-        </>
+        </div>
       )}
     </section>
   );

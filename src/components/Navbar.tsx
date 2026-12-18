@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,7 +9,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
 import {
   Sparkles,
   LogOut,
@@ -22,246 +21,256 @@ import {
   Users,
   Lock,
   Download,
+  Calendar,
 } from "lucide-react";
 
 export const Navbar = () => {
   const { user, isAdmin, isCoAdmin, signOut } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const showCoAdminItem = isCoAdmin && !isAdmin;
 
+  const navBtnClass = (active: boolean) =>
+    active
+      ? "bg-primary/10 text-primary font-semibold hover:bg-primary/15 hover:text-primary"
+      : "text-muted-foreground hover:text-foreground hover:bg-secondary/70";
+
   return (
-    <header className="sticky top-0 z-40 w-full glass-strong border-b border-border/50">
-      <div className="container flex h-16 items-center justify-between">
-
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-2 group">
-          <div className="relative">
-            <Sparkles className="h-6 w-6 text-primary transition-smooth group-hover:rotate-12" />
-            <div className="absolute inset-0 blur-md bg-primary/40 -z-10" />
+    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-white/90 backdrop-blur-md">
+      <div className="container flex h-16 items-center justify-between gap-4">
+        {/* Brand */}
+        <Link to="/" className="flex items-center gap-2.5 group shrink-0">
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-emerald text-primary-foreground shadow-sm transition-smooth group-hover:scale-105">
+            <Sparkles className="h-4 w-4" />
           </div>
-
-          <span className="font-semibold tracking-tight hidden sm:inline">
-            <span className="text-gradient-gold">IEPrn</span> Portal
-          </span>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-base font-bold tracking-tight text-foreground">
+              IE<span className="text-primary">prn</span>
+            </span>
+            <span className="hidden sm:inline-block rounded-full border border-border bg-secondary/70 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+              CEP
+            </span>
+          </div>
         </Link>
 
-        <nav className="flex items-center gap-2">
+        {/* Primary Desktop Nav */}
+        <nav className="flex items-center gap-1.5">
+          <div className="hidden md:flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className={navBtnClass(pathname === "/")}
+              onClick={() => navigate("/")}
+            >
+              <Home className="h-4 w-4" />
+              Home
+            </Button>
 
-          {/* Download App button for EVERYONE */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              window.open(
-                "https://median.co/share/dywonxr#apk",
-                "_blank"
-              )
-            }
-            className="hidden md:flex"
-          >
-            <Download className="h-4 w-4 mr-1" />
-            Download App
-          </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={navBtnClass(pathname === "/past-events")}
+              onClick={() => navigate("/past-events")}
+            >
+              <Calendar className="h-4 w-4" />
+              Events
+            </Button>
 
-          {/* Desktop menu for logged in users */}
-          {user && (
-            <div className="hidden md:flex items-center gap-1 mr-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className={navBtnClass(pathname === "/gallery")}
+              onClick={() => navigate("/gallery")}
+            >
+              <ImageIcon className="h-4 w-4" />
+              Gallery
+            </Button>
 
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate("/")}
-              >
-                <Home className="h-4 w-4 mr-1" />
-                Home
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate("/dashboard")}
-              >
-                <LayoutDashboard className="h-4 w-4 mr-1" />
-                Dashboard
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate("/gallery")}
-              >
-                <ImageIcon className="h-4 w-4 mr-1" />
-                Gallery
-              </Button>
-
-              {showCoAdminItem && (
+            {user && (
+              <>
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => navigate("/admin")}
+                  className={navBtnClass(pathname === "/dashboard")}
+                  onClick={() => navigate("/dashboard")}
                 >
-                  <Users className="h-4 w-4 mr-1" />
-                  Co-admin
+                  <LayoutDashboard className="h-4 w-4" />
+                  Dashboard
                 </Button>
-              )}
 
-              {isAdmin && (
+                {showCoAdminItem && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={navBtnClass(pathname === "/admin")}
+                    onClick={() => navigate("/admin")}
+                  >
+                    <Users className="h-4 w-4" />
+                    Co-admin
+                  </Button>
+                )}
+
+                {isAdmin && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={navBtnClass(pathname === "/admin")}
+                    onClick={() => navigate("/admin")}
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                    Admin
+                  </Button>
+                )}
+
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => navigate("/admin")}
+                  className={navBtnClass(pathname === "/profile")}
+                  onClick={() => navigate("/profile")}
                 >
-                  <ShieldCheck className="h-4 w-4 mr-1" />
-                  Admin
+                  <UserCircle2 className="h-4 w-4" />
+                  Profile
                 </Button>
-              )}
+              </>
+            )}
+          </div>
 
+          <div className="hidden md:flex items-center gap-2 pl-2 ml-1 border-l border-border">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.open("https://median.co/share/dywonxr#apk", "_blank")}
+              className="border-border bg-white hover:bg-secondary/60 text-foreground"
+            >
+              <Download className="h-3.5 w-3.5" />
+              App
+            </Button>
 
+            {user ? (
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => navigate("/profile")}
-              >
-                <UserCircle2 className="h-4 w-4 mr-1" />
-                Profile
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="sm"
+                className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                 onClick={async () => {
                   await signOut();
                   navigate("/");
                 }}
               >
-                <LogOut className="h-4 w-4 mr-1" />
+                <LogOut className="h-4 w-4" />
                 Logout
               </Button>
+            ) : (
+              <>
+                <Button variant="ghost" size="sm" onClick={() => navigate("/auth")}>
+                  Login
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => navigate("/auth?mode=signup")}
+                  className="bg-gradient-emerald text-primary-foreground shadow-sm hover:opacity-95"
+                >
+                  Get started
+                </Button>
+              </>
+            )}
+          </div>
 
-            </div>
-          )}
-
-          {/* Login buttons for guests */}
+          {/* Guest quick auth on mobile */}
           {!user && (
-            <>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate("/auth")}
-              >
+            <div className="flex md:hidden items-center gap-1.5">
+              <Button variant="ghost" size="sm" onClick={() => navigate("/auth")}>
                 Login
               </Button>
-
               <Button
                 size="sm"
                 onClick={() => navigate("/auth?mode=signup")}
-                className="bg-gradient-emerald text-primary-foreground shadow-glow-emerald"
+                className="bg-gradient-emerald text-primary-foreground"
               >
-                Get started
+                Join
               </Button>
-            </>
+            </div>
           )}
 
           {/* Mobile Menu */}
           <DropdownMenu>
-
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
                 size="sm"
                 aria-label="Open menu"
-                className="md:hidden"
+                className="md:hidden bg-white"
               >
-                <MenuIcon className="h-4 w-4 sm:mr-2" />
-                <span className="hidden sm:inline">
-                  Menu
-                </span>
+                <MenuIcon className="h-4 w-4" />
+                <span className="sr-only sm:not-sr-only">Menu</span>
               </Button>
             </DropdownMenuTrigger>
 
-            <DropdownMenuContent
-              align="end"
-              className="w-56 glass-strong"
-            >
-
-              <DropdownMenuLabel>
+            <DropdownMenuContent align="end" className="w-56 bg-white border-border shadow-elevated">
+              <DropdownMenuLabel className="text-xs uppercase tracking-wider text-muted-foreground">
                 Navigate
               </DropdownMenuLabel>
 
-              <DropdownMenuItem
-                onClick={() => navigate("/")}
-              >
-                <Home className="h-4 w-4 mr-2" />
+              <DropdownMenuItem onClick={() => navigate("/")}>
+                <Home className="h-4 w-4 mr-2 text-primary" />
                 Home
               </DropdownMenuItem>
 
-              <DropdownMenuItem
-                onClick={() => navigate("/gallery")}
-              >
-                <ImageIcon className="h-4 w-4 mr-2" />
+              <DropdownMenuItem onClick={() => navigate("/past-events")}>
+                <Calendar className="h-4 w-4 mr-2 text-primary" />
+                Past Events
+              </DropdownMenuItem>
+
+              <DropdownMenuItem onClick={() => navigate("/gallery")}>
+                <ImageIcon className="h-4 w-4 mr-2 text-primary" />
                 Gallery
               </DropdownMenuItem>
 
-              <DropdownMenuItem
-                onClick={() =>
-                  window.open(
-                    "https://median.co/share/dywonxr#apk",
-                    "_blank"
-                  )
-                }
-              >
-                <Download className="h-4 w-4 mr-2" />
+              <DropdownMenuItem onClick={() => window.open("https://median.co/share/dywonxr#apk", "_blank")}>
+                <Download className="h-4 w-4 mr-2 text-primary" />
                 Download App
               </DropdownMenuItem>
 
-              <DropdownMenuItem
-                onClick={() => navigate("/trust")}
-              >
-                <Lock className="h-4 w-4 mr-2" />
-                Trust & Security
+              <DropdownMenuItem onClick={() => navigate("/trust")}>
+                <Lock className="h-4 w-4 mr-2 text-primary" />
+                Trust &amp; Security
               </DropdownMenuItem>
 
               {user && (
                 <>
                   <DropdownMenuSeparator />
+                  <DropdownMenuLabel className="text-xs uppercase tracking-wider text-muted-foreground">
+                    Workspace
+                  </DropdownMenuLabel>
 
-                  <DropdownMenuItem
-                    onClick={() => navigate("/dashboard")}
-                  >
-                    <LayoutDashboard className="h-4 w-4 mr-2" />
+                  <DropdownMenuItem onClick={() => navigate("/dashboard")}>
+                    <LayoutDashboard className="h-4 w-4 mr-2 text-primary" />
                     Dashboard
                   </DropdownMenuItem>
 
                   {showCoAdminItem && (
-                    <DropdownMenuItem
-                      onClick={() => navigate("/admin")}
-                    >
-                      <Users className="h-4 w-4 mr-2" />
+                    <DropdownMenuItem onClick={() => navigate("/admin")}>
+                      <Users className="h-4 w-4 mr-2 text-primary" />
                       Co-admin panel
                     </DropdownMenuItem>
                   )}
 
                   {isAdmin && (
-                    <DropdownMenuItem
-                      onClick={() => navigate("/admin")}
-                    >
-                      <ShieldCheck className="h-4 w-4 mr-2" />
+                    <DropdownMenuItem onClick={() => navigate("/admin")}>
+                      <ShieldCheck className="h-4 w-4 mr-2 text-primary" />
                       Admin panel
                     </DropdownMenuItem>
                   )}
 
-
-                  <DropdownMenuItem
-                    onClick={() => navigate("/profile")}
-                  >
-                    <UserCircle2 className="h-4 w-4 mr-2" />
+                  <DropdownMenuItem onClick={() => navigate("/profile")}>
+                    <UserCircle2 className="h-4 w-4 mr-2 text-primary" />
                     Profile update
                   </DropdownMenuItem>
 
                   <DropdownMenuSeparator />
 
                   <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
                     onClick={async () => {
                       await signOut();
                       navigate("/");
@@ -272,13 +281,9 @@ export const Navbar = () => {
                   </DropdownMenuItem>
                 </>
               )}
-
             </DropdownMenuContent>
-
           </DropdownMenu>
-
         </nav>
-
       </div>
     </header>
   );
