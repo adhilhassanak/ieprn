@@ -176,18 +176,21 @@ const EventCreate = () => {
     <Layout>
       <div className="container py-10 max-w-2xl">
         <BackButton />
-        <h1 className="text-3xl font-bold">Create <span className="text-gradient-emerald">event</span></h1>
+        <div className="mb-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">Event Studio</p>
+          <h1 className="mt-1 text-3xl font-bold text-foreground">Create <span className="text-gradient-emerald">Event</span></h1>
+        </div>
         {!isApprovedExecutive ? (
-          <div className="mt-4 glass border border-destructive/40 rounded-xl p-4 text-sm">
+          <div className="mt-4 rounded-xl border border-destructive/30 bg-red-50/80 p-4 text-sm text-destructive">
             Your executive application must be approved before you can create events.
           </div>
         ) : (
-          <div className="mt-4 glass border border-gold/30 rounded-xl p-4 text-sm text-muted-foreground">
-            Your event will be saved as <span className="text-gold font-medium">pending</span>. An admin or co-admin will review and publish it.
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/80 p-4 text-sm text-amber-900">
+            Your event will be saved as <span className="font-semibold">pending</span>. An admin or co-admin will review and publish it.
           </div>
         )}
 
-        <form onSubmit={submit} className="mt-6 glass-strong rounded-2xl p-6 md:p-8 space-y-4">
+        <form onSubmit={submit} className="mt-6 rounded-2xl border border-border bg-white shadow-sm p-6 md:p-8 space-y-5">
           <div><Label>Event name</Label><Input value={form.name} onChange={(e) => set("name", e.target.value)} required /></div>
           <div><Label>Description</Label><Textarea rows={4} value={form.description} onChange={(e) => set("description", e.target.value)} /></div>
 
@@ -310,7 +313,7 @@ const EventCreate = () => {
           <div>
             <Label>Poster (image, max 500 KB)</Label>
             <input ref={posterRef} type="file" accept="image/*" className="hidden" onChange={(e) => onPoster(e.target.files?.[0] ?? null)} />
-            <button type="button" onClick={() => posterRef.current?.click()} className="mt-1 w-full glass rounded-xl p-4 border-2 border-dashed border-border hover:border-primary/60 flex items-center justify-center gap-3 text-sm text-muted-foreground">
+            <button type="button" onClick={() => posterRef.current?.click()} className="mt-1 w-full rounded-xl p-5 border-2 border-dashed border-border bg-secondary/25 hover:bg-primary/5 hover:border-primary/50 flex items-center justify-center gap-3 text-sm text-muted-foreground transition-smooth">
               {posterPreview ? <img src={posterPreview} alt="" className="h-24 rounded-lg object-cover" /> : <><Upload className="h-4 w-4" /> Click to upload poster</>}
             </button>
           </div>
@@ -383,7 +386,7 @@ const EventCreate = () => {
           <div>
             <Label>PDF brochure (optional, max 1 MB)</Label>
             <input ref={pdfRef} type="file" accept="application/pdf" className="hidden" onChange={(e) => onPdf(e.target.files?.[0] ?? null)} />
-            <button type="button" onClick={() => pdfRef.current?.click()} className="mt-1 w-full glass rounded-xl p-4 border-2 border-dashed border-border hover:border-primary/60 flex items-center justify-center gap-3 text-sm text-muted-foreground">
+            <button type="button" onClick={() => pdfRef.current?.click()} className="mt-1 w-full rounded-xl p-5 border-2 border-dashed border-border bg-secondary/25 hover:bg-primary/5 hover:border-primary/50 flex items-center justify-center gap-3 text-sm text-muted-foreground transition-smooth">
               {pdf ? <><FileText className="h-4 w-4 text-primary" /> {pdf.name}</> : <><Upload className="h-4 w-4" /> Click to upload PDF</>}
             </button>
           </div>

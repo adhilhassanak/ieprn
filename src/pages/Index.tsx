@@ -16,6 +16,7 @@ import {
   MapPin,
   ExternalLink,
   CalendarCheck,
+  Clock,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -190,6 +191,8 @@ const Index = () => {
     };
   }, [events]);
 
+  const featuredEvent = upcoming[0] ?? null;
+
   return (
     <Layout>
       <SEO
@@ -201,96 +204,198 @@ const Index = () => {
       <AnnouncementBanner />
 
       {/* HERO */}
-      <section className="relative overflow-hidden border-b border-border/60 bg-white/55">
-        <div className="container pt-14 pb-14 md:pt-20 md:pb-20 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
-            className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/8 px-4 py-1.5 text-xs font-semibold text-primary mb-6"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            College of Engineering Perumon · I&amp;E Portal
-          </motion.div>
+      <section className="relative overflow-hidden border-b border-border/70 bg-white/70">
+        <div className="container pt-12 pb-14 md:pt-16 md:pb-18">
+          <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)]">
+            {/* Left: Editorial Copy & CTAs */}
+            <div className="text-center lg:text-left">
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+                className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/8 px-3.5 py-1.5 text-xs font-semibold text-primary mb-5"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                College of Engineering Perumon · I&amp;E Portal
+              </motion.div>
 
-          <motion.h1
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.08 }}
-            className="mx-auto max-w-4xl text-4xl font-bold tracking-tight text-foreground sm:text-5xl md:text-6xl"
-          >
-            Innovation &amp;{" "}
-            <span className="text-gradient-gold">Entrepreneurship</span>
-            <span className="mt-2 block text-2xl font-semibold text-gradient-emerald sm:text-3xl md:text-4xl">
-              at College of Engineering Perumon
-            </span>
-          </motion.h1>
+              <motion.h1
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.06 }}
+                className="text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl xl:text-6xl leading-[1.08]"
+              >
+                Innovation &amp;{" "}
+                <span className="text-gradient-gold">Entrepreneurship</span>
+                <span className="mt-2.5 block text-2xl font-bold text-gradient-emerald sm:text-3xl xl:text-4xl">
+                  at College of Engineering Perumon
+                </span>
+              </motion.h1>
 
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.16 }}
-            className="mt-5 max-w-2xl mx-auto text-base md:text-lg text-muted-foreground leading-relaxed"
-          >
-            Discover student innovations, startup initiatives, entrepreneurship programmes, and campus activities across IIC, IEDC, E-Cell, ED Club, and R&amp;D Cell.
-          </motion.p>
+              <motion.p
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.12 }}
+                className="mt-5 max-w-2xl mx-auto lg:mx-0 text-base md:text-lg text-muted-foreground leading-relaxed"
+              >
+                Discover student innovations, startup initiatives, workshops, and campus entrepreneurship programmes across IIC, IEDC, E-Cell, ED Club, and R&amp;D Cell.
+              </motion.p>
 
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.22 }}
-            className="mt-8 flex flex-wrap items-center justify-center gap-3"
-          >
-            <Button
-              asChild
-              size="lg"
-              className="bg-gradient-emerald text-primary-foreground shadow-glow-emerald hover:opacity-95 transition-smooth"
-            >
-              <Link to="/auth?mode=signup">
-                Join the community
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
-
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="bg-white border-border hover:border-primary/40 hover:bg-secondary/60"
-            >
-              <a href="#communities">Explore communities</a>
-            </Button>
-          </motion.div>
-
-          {/* Integrated KPI Strip */}
-          <div className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
-            {stats.map((s, i) => {
-              const Icon = s.icon;
-              const value = s.dynamic === "events" ? events.length : s.value;
-
-              return (
-                <motion.div
-                  key={s.label}
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.26 + i * 0.06 }}
-                  className="glass-card flex items-center gap-4 rounded-2xl p-4 sm:p-5 text-left"
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.18 }}
+                className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-3"
+              >
+                <Button
+                  asChild
+                  size="lg"
+                  className="bg-gradient-emerald text-primary-foreground shadow-glow-emerald hover:opacity-95 transition-smooth"
                 >
-                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="text-2xl font-bold tabular-nums text-foreground">
-                      {value ?? 0}
-                      {s.suffix ?? ""}
+                  <Link to="/auth?mode=signup">
+                    Join the community
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Link>
+                </Button>
+
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="bg-white border-border hover:border-primary/40 hover:bg-secondary/60"
+                >
+                  <a href="#communities">Explore communities</a>
+                </Button>
+              </motion.div>
+
+              {/* Inline Stats Strip */}
+              <div className="mt-10 grid grid-cols-3 gap-3 sm:gap-4 max-w-xl mx-auto lg:mx-0">
+                {stats.map((s) => {
+                  const Icon = s.icon;
+                  const value = s.dynamic === "events" ? events.length : s.value;
+                  return (
+                    <div
+                      key={s.label}
+                      className="rounded-2xl border border-border bg-white/90 p-3.5 sm:p-4 shadow-sm text-left"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xl sm:text-2xl font-extrabold tabular-nums text-foreground">
+                          {value ?? 0}
+                          {s.suffix ?? ""}
+                        </span>
+                        <span className="hidden sm:grid h-8 w-8 place-items-center rounded-lg bg-primary/10 text-primary">
+                          <Icon className="h-4 w-4" />
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[11px] sm:text-xs font-medium text-muted-foreground leading-tight">
+                        {s.label}
+                      </div>
                     </div>
-                    <div className="text-xs font-medium text-muted-foreground">
-                      {s.label}
-                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Right: Featured Next Event or Ecosystem Spotlight Card */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.14 }}
+              className="w-full max-w-md mx-auto lg:max-w-none"
+            >
+              {featuredEvent ? (
+                <div className="rounded-3xl border border-border bg-white p-4 shadow-elevated">
+                  <div className="flex items-center justify-between px-1 pb-3">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
+                      <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+                      Featured Upcoming Event
+                    </span>
+                    <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
+                      {featuredEvent.community}
+                    </span>
                   </div>
-                </motion.div>
-              );
-            })}
+                  <Link
+                    to={`/events/${featuredEvent.slug ?? featuredEvent.id}`}
+                    className="block aspect-[16/10] overflow-hidden rounded-2xl bg-secondary border border-border/60"
+                  >
+                    {featuredEvent.poster_url ? (
+                      <img
+                        src={featuredEvent.poster_url}
+                        alt={featuredEvent.name}
+                        className="h-full w-full object-cover hover:scale-105 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="grid h-full w-full place-items-center bg-gradient-emerald text-primary-foreground">
+                        <Calendar className="h-12 w-12 opacity-80" />
+                      </div>
+                    )}
+                  </Link>
+                  <div className="p-2 pt-4">
+                    <h2 className="text-lg font-bold text-foreground line-clamp-1">
+                      {featuredEvent.name}
+                    </h2>
+                    <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                      {featuredEvent.event_date && (
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5 text-primary" />
+                          {new Date(featuredEvent.event_date).toLocaleDateString()}
+                        </span>
+                      )}
+                      {featuredEvent.venue && (
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
+                          <span className="truncate">{featuredEvent.venue}</span>
+                        </span>
+                      )}
+                    </div>
+                    <Button
+                      asChild
+                      className="mt-4 w-full bg-gradient-emerald text-primary-foreground shadow-sm"
+                    >
+                      <Link to={`/events/${featuredEvent.slug ?? featuredEvent.id}`}>
+                        Register Now
+                        <ArrowRight className="ml-1.5 h-4 w-4" />
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-3xl border border-border bg-white p-6 shadow-elevated space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+                      Campus Communities
+                    </span>
+                    <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                      {COMMUNITY_LIST.length} active
+                    </span>
+                  </div>
+                  <div className="space-y-2.5">
+                    {COMMUNITY_LIST.slice(0, 4).map((c) => (
+                      <Link
+                        key={c.key}
+                        to={c.site_url ? "#" : `/register/${c.key}`}
+                        onClick={(ev) => {
+                          if (c.site_url) {
+                            ev.preventDefault();
+                            window.open(c.site_url, "_blank", "noreferrer");
+                          }
+                        }}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-secondary/30 p-3 hover:border-primary/40 hover:bg-primary/5 transition-smooth"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <CommunityLogo community={c.short} size={34} />
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-foreground">{c.short}</div>
+                            <div className="text-xs text-muted-foreground truncate">{c.name}</div>
+                          </div>
+                        </div>
+                        <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </motion.div>
           </div>
         </div>
       </section>

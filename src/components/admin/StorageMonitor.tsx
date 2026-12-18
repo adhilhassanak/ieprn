@@ -47,7 +47,7 @@ export const StorageMonitor = () => {
 
   return (
     <div className="space-y-6">
-      <div className="glass rounded-xl p-5">
+      <div className="glass-card rounded-2xl p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <HardDrive className="h-5 w-5 text-primary" />
@@ -79,7 +79,7 @@ export const StorageMonitor = () => {
         </div>
       </div>
 
-      <div className="glass rounded-xl p-5">
+      <div className="glass-card rounded-2xl p-6">
         <h3 className="font-semibold flex items-center gap-2"><Trash2 className="h-4 w-4 text-destructive" />Clear old data</h3>
         <p className="text-xs text-muted-foreground mt-1">Permanently delete events whose date is older than the threshold.</p>
         <div className="mt-3 flex flex-wrap items-end gap-3">

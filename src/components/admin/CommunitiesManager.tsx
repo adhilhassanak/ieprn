@@ -76,7 +76,7 @@ export function CommunitiesManager() {
 
   return (
     <div className="space-y-6">
-      <div className="glass rounded-2xl p-5">
+      <div className="glass-card rounded-2xl p-6">
         <h3 className="font-semibold mb-4">Add a community</h3>
         <div className="grid gap-3 md:grid-cols-2">
           <div><Label>Short key (used in links, e.g. "iedc")</Label><Input value={form.key} onChange={set("key")} /></div>
@@ -102,7 +102,7 @@ export function CommunitiesManager() {
         </Button>
       </div>
 
-      <div className="glass rounded-2xl p-5">
+      <div className="glass-card rounded-2xl p-6">
         <h3 className="font-semibold mb-3">All communities</h3>
         <div className="space-y-2">
           {COMMUNITY_LIST.filter((c) => !rows.some((r) => r.key === c.key)).map((c) => (

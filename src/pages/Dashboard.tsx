@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { COMMUNITY_LIST } from "@/lib/communities";
 import { CommunityLogo } from "@/components/CommunityLogo";
 import {
@@ -27,6 +28,8 @@ import {
   MapPin,
   AlertTriangle,
   UserCheck,
+  LayoutGrid,
+  Award,
 } from "lucide-react";
 import { StudentTabs } from "@/components/dashboard/StudentTabs";
 import { ActivityCalendarView } from "@/components/dashboard/ActivityCalendarView";
@@ -63,6 +66,7 @@ const Dashboard = () => {
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [myEvents, setMyEvents] = useState<any[]>([]);
   const [coordinatedEvents, setCoordinatedEvents] = useState<any[]>([]);
+  const [activeTab, setActiveTab] = useState<string>("workspace");
 
   useEffect(() => {
     if (!user) return;
@@ -101,6 +105,15 @@ const Dashboard = () => {
 
   const execRevoked =
     roles.includes("executive_member") && !approved && !isCoAdmin && !isAdmin;
+  const showExecutiveWorkspace = isExecutive && !execRevoked;
+
+  useEffect(() => {
+    if (!showExecutiveWorkspace && activeTab === "workspace") {
+      setActiveTab("participation");
+    } else if (showExecutiveWorkspace && activeTab === "participation" && !registrations.length) {
+      setActiveTab("workspace");
+    }
+  }, [showExecutiveWorkspace]);
 
   const approvedCommunities = registrations
     .filter((r) => r.status === "approved")
@@ -264,7 +277,7 @@ const Dashboard = () => {
 
   return (
     <Layout>
-      <div className="container py-8 md:py-10 space-y-8">
+      <div className="container py-8 md:py-10 space-y-6">
         {/* WORKSPACE HEADER */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -310,7 +323,7 @@ const Dashboard = () => {
               <Button asChild variant="outline" size="sm" className="bg-white">
                 <Link to="/profile">Edit Profile</Link>
               </Button>
-              {isExecutive && !execRevoked && (
+              {showExecutiveWorkspace && (
                 <Button asChild size="sm" className="bg-gradient-emerald text-primary-foreground shadow-sm">
                   <Link to="/events/new">
                     <Plus className="h-4 w-4 mr-1" />
@@ -320,6 +333,36 @@ const Dashboard = () => {
               )}
             </div>
           </div>
+
+          {/* EXECUTIVE KPI METRICS INSIDE HEADER */}
+          {showExecutiveWorkspace && (
+            <div className="mt-6 pt-6 border-t border-border/70 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <StatCard
+                title="Events Conducted"
+                value={myEvents.length}
+                subtitle="Created by you"
+                icon={<CalendarCheck className="h-4 w-4" />}
+              />
+              <StatCard
+                title="Participants Handled"
+                value={totalParticipants}
+                subtitle="Across your events"
+                icon={<Users className="h-4 w-4" />}
+              />
+              <StatCard
+                title="Documents Uploaded"
+                value={docsCount}
+                subtitle="Event reports & PDFs"
+                icon={<FileText className="h-4 w-4" />}
+              />
+              <StatCard
+                title="Events Coordinated"
+                value={coordinatorsCount}
+                subtitle="Assigned coordinator"
+                icon={<ClipboardList className="h-4 w-4" />}
+              />
+            </div>
+          )}
         </motion.div>
 
         {/* REVOKED NOTICE */}
@@ -337,343 +380,360 @@ const Dashboard = () => {
           </div>
         )}
 
-        {/* EXECUTIVE KPI METRICS */}
-        {isExecutive && !execRevoked && (
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatCard
-              title="Events Conducted"
-              value={myEvents.length}
-              subtitle="Created by you"
-              icon={<CalendarCheck className="h-5 w-5" />}
-            />
-            <StatCard
-              title="Participants Handled"
-              value={totalParticipants}
-              subtitle="Across your events"
-              icon={<Users className="h-5 w-5" />}
-            />
-            <StatCard
-              title="Documents Uploaded"
-              value={docsCount}
-              subtitle="Event reports & PDFs"
-              icon={<FileText className="h-5 w-5" />}
-            />
-            <StatCard
-              title="Events Coordinated"
-              value={coordinatorsCount}
-              subtitle="Assigned coordinator"
-              icon={<ClipboardList className="h-5 w-5" />}
-            />
-          </div>
-        )}
-
-        {/* EXECUTIVE QUICK LAUNCH & CEP TASKS */}
-        {isExecutive && !execRevoked && (
-          <section className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-foreground">Quick Launch &amp; CEP Tasks</h2>
-                <p className="text-xs text-muted-foreground">Jump straight into event creation or your community tasks.</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {/* Create Event Tile */}
-              <Link
-                to="/events/new"
-                className="glass-card group flex h-full flex-col justify-between rounded-2xl p-5 hover:border-primary/40"
+        {/* TABBED WORKSPACE NAVIGATION */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="h-auto w-full sm:w-auto flex-wrap justify-start gap-1 rounded-2xl border border-border bg-white p-1.5 shadow-sm">
+            {showExecutiveWorkspace && (
+              <TabsTrigger
+                value="workspace"
+                className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
               >
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                    <Plus className="h-3 w-3" />
-                    Quick Action
-                  </span>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                </div>
-                <div className="mt-4">
-                  <h3 className="text-base font-bold text-foreground">Create New Event</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">Schedule a new workshop, talk, or competition.</p>
-                </div>
-              </Link>
+                <LayoutGrid className="h-3.5 w-3.5 mr-1.5" />
+                ExeCom Workspace
+              </TabsTrigger>
+            )}
+            <TabsTrigger
+              value="participation"
+              className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              <CalendarCheck className="h-3.5 w-3.5 mr-1.5" />
+              My Participation
+            </TabsTrigger>
+            {!execRevoked && (
+              <TabsTrigger
+                value="applications"
+                className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              >
+                <Award className="h-3.5 w-3.5 mr-1.5" />
+                ExeCom Applications ({registrations.length})
+              </TabsTrigger>
+            )}
+            {showExecutiveWorkspace && (
+              <TabsTrigger
+                value="team"
+                className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              >
+                <UserCheck className="h-3.5 w-3.5 mr-1.5" />
+                ExeCom Directory
+              </TabsTrigger>
+            )}
+          </TabsList>
 
-              {/* Community CEP Task Tiles */}
-              {visibleCep.map((b) => {
-                const Icon = b.icon ?? Calendar;
-                const inner = (
-                  <>
+          {/* TAB 1: EXECOM WORKSPACE */}
+          {showExecutiveWorkspace && (
+            <TabsContent value="workspace" className="mt-0 space-y-8">
+              {/* Quick Launch & CEP Tasks */}
+              <section className="space-y-4">
+                <div>
+                  <h2 className="text-lg font-bold text-foreground">Quick Launch &amp; CEP Tasks</h2>
+                  <p className="text-xs text-muted-foreground">Jump straight into event creation or your community tasks.</p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  <Link
+                    to="/events/new"
+                    className="glass-card group flex h-full flex-col justify-between rounded-2xl p-5 hover:border-primary/40"
+                  >
                     <div className="flex items-center justify-between">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${b.badgeClass}`}>
-                        <Icon className="h-3 w-3" />
-                        {b.tag ?? "CEP Task"}
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                        <Plus className="h-3 w-3" />
+                        Quick Action
                       </span>
-                      {b.external ? (
-                        <ExternalLink className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                      ) : (
-                        <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                      )}
+                      <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
                     </div>
                     <div className="mt-4">
-                      <h3 className="text-base font-bold text-foreground">{b.label}</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">{b.subtitle}</p>
+                      <h3 className="text-base font-bold text-foreground">Create New Event</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">Schedule a new workshop, talk, or competition.</p>
                     </div>
-                  </>
-                );
+                  </Link>
 
-                return b.external ? (
+                  {visibleCep.map((b) => {
+                    const Icon = b.icon ?? Calendar;
+                    const inner = (
+                      <>
+                        <div className="flex items-center justify-between">
+                          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${b.badgeClass}`}>
+                            <Icon className="h-3 w-3" />
+                            {b.tag ?? "CEP Task"}
+                          </span>
+                          {b.external ? (
+                            <ExternalLink className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                          ) : (
+                            <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                          )}
+                        </div>
+                        <div className="mt-4">
+                          <h3 className="text-base font-bold text-foreground">{b.label}</h3>
+                          <p className="mt-1 text-xs text-muted-foreground">{b.subtitle}</p>
+                        </div>
+                      </>
+                    );
+
+                    return b.external ? (
+                      <a
+                        key={b.to}
+                        href={b.to}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`glass-card group flex h-full flex-col justify-between rounded-2xl p-5 ${b.accentBorder}`}
+                      >
+                        {inner}
+                      </a>
+                    ) : (
+                      <Link
+                        key={b.to}
+                        to={b.to}
+                        className={`glass-card group flex h-full flex-col justify-between rounded-2xl p-5 ${b.accentBorder}`}
+                      >
+                        {inner}
+                      </Link>
+                    );
+                  })}
+
                   <a
-                    key={b.to}
-                    href={b.to}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`glass-card group flex h-full flex-col justify-between rounded-2xl p-5 ${b.accentBorder}`}
+                    href="#my-events"
+                    className="glass-card group flex h-full flex-col justify-between rounded-2xl p-5 hover:border-primary/40"
                   >
-                    {inner}
-                  </a>
-                ) : (
-                  <Link
-                    key={b.to}
-                    to={b.to}
-                    className={`glass-card group flex h-full flex-col justify-between rounded-2xl p-5 ${b.accentBorder}`}
-                  >
-                    {inner}
-                  </Link>
-                );
-              })}
-
-              {/* My Events Jump Tile */}
-              <a
-                href="#my-events"
-                className="glass-card group flex h-full flex-col justify-between rounded-2xl p-5 hover:border-primary/40"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/8 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                    <Calendar className="h-3 w-3" />
-                    Manage
-                  </span>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                </div>
-                <div className="mt-4">
-                  <h3 className="text-base font-bold text-foreground">My Events</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">Manage events you lead or coordinate.</p>
-                </div>
-              </a>
-            </div>
-          </section>
-        )}
-
-        {/* ROLE-SPECIFIC TOOLS */}
-        {(isDocumentationHead || isFinanceHead) && !execRevoked && (
-          <section className="grid gap-4 md:grid-cols-2">
-            {isDocumentationHead && (
-              <div className="glass-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-4 min-w-0">
-                  <div className="h-12 w-12 shrink-0 rounded-xl bg-primary/10 text-primary grid place-items-center">
-                    <FileUp className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-semibold text-foreground">Documentation Head</div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      Submit event documentation via the official Zoho form.
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/8 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                        <Calendar className="h-3 w-3" />
+                        Manage
+                      </span>
+                      <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
                     </div>
-                  </div>
-                </div>
-                <Button asChild size="sm" className="bg-gradient-emerald text-primary-foreground shadow-sm">
-                  <a href={DOC_HEAD_FORM_URL} target="_blank" rel="noreferrer">
-                    Upload Documentation
-                    <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+                    <div className="mt-4">
+                      <h3 className="text-base font-bold text-foreground">My Events ({uniqueEvents.length})</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">Manage events you lead or coordinate.</p>
+                    </div>
                   </a>
-                </Button>
-              </div>
-            )}
-
-            {isFinanceHead && (
-              <div className="glass-card rounded-2xl p-5 flex items-center gap-4">
-                <div className="h-12 w-12 shrink-0 rounded-xl bg-amber-100 text-amber-700 grid place-items-center">
-                  <IndianRupee className="h-5 w-5" />
                 </div>
-                <div className="min-w-0">
-                  <div className="font-semibold text-foreground">Finance Head</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">
-                    Update and monitor the community finance balance below.
-                  </div>
-                </div>
-              </div>
-            )}
-          </section>
-        )}
+              </section>
 
-        {isFinanceHead && !isAdmin && !execRevoked && (
-          <section>
-            <FinancePanel />
-          </section>
-        )}
-
-        {/* EVENTS YOU COORDINATE */}
-        {(isExecutive || uniqueEvents.length > 0) && (
-          <section id="my-events" className="space-y-4 border-t border-border/70 pt-8">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-bold text-foreground">Events You Coordinate</h2>
-                <p className="text-xs text-muted-foreground">
-                  Events created by you or assigned to you as coordinator.
-                </p>
-              </div>
-              {isExecutive && !execRevoked && (
-                <Button asChild size="sm" className="bg-gradient-emerald text-primary-foreground shadow-sm">
-                  <Link to="/events/new">
-                    <Plus className="h-4 w-4 mr-1" />
-                    New Event
-                  </Link>
-                </Button>
-              )}
-            </div>
-
-            {uniqueEvents.length === 0 ? (
-              <div className="glass rounded-2xl p-10 text-center text-sm text-muted-foreground">
-                No events created or assigned yet.
-              </div>
-            ) : (
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {uniqueEvents.map((e) => (
-                  <EventCard key={e.id} e={e} manage />
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* ACTIVITY CALENDAR */}
-        {isExecutive && !execRevoked && <ActivityCalendarView />}
-
-        {/* STUDENT PARTICIPATION & FEEDBACK */}
-        <section className="border-t border-border/70 pt-8">
-          <div className="mb-4">
-            <h2 className="text-xl font-bold text-foreground">My Participation &amp; Feedback</h2>
-            <p className="text-xs text-muted-foreground">Track events you registered for, attended, or missed.</p>
-          </div>
-          <StudentTabs />
-        </section>
-
-        {/* EXECOM APPLICATIONS & OPEN COMMUNITIES */}
-        {!execRevoked && (
-          <section className="grid gap-6 border-t border-border/70 pt-8 lg:grid-cols-2">
-            {/* Your ExeCom Applications */}
-            <div className="space-y-4">
-              <div>
-                <h2 className="text-xl font-bold text-foreground">Your ExeCom Applications</h2>
-                <p className="text-xs text-muted-foreground">Track your submitted community executive applications.</p>
-              </div>
-
-              {registrations.length === 0 ? (
-                <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">
-                  No applications submitted yet.
-                </div>
-              ) : (
-                <div className="grid gap-3">
-                  {registrations.map((r) => (
-                    <div key={r.id} className="glass-card rounded-2xl p-4 sm:p-5">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-3 min-w-0">
-                          <CommunityLogo community={r.community} size={36} className="mt-0.5 shrink-0" />
-                          <div className="min-w-0">
-                            <div className="text-[11px] font-semibold uppercase tracking-wider text-gold">
-                              {r.community}
-                            </div>
-                            <h3 className="font-semibold text-foreground truncate">
-                              {r.current_position}
-                            </h3>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              {r.full_name} · Sem {r.semester}
-                            </p>
-                            {r.previous_position && (
-                              <p className="text-[11px] text-muted-foreground mt-1">
-                                Previous: {r.previous_position}
-                              </p>
-                            )}
+              {/* Role-Specific Tools */}
+              {(isDocumentationHead || isFinanceHead) && (
+                <section className="grid gap-4 md:grid-cols-2">
+                  {isDocumentationHead && (
+                    <div className="glass-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+                      <div className="flex items-center gap-4 min-w-0">
+                        <div className="h-12 w-12 shrink-0 rounded-xl bg-primary/10 text-primary grid place-items-center">
+                          <FileUp className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-foreground">Documentation Head</div>
+                          <div className="text-xs text-muted-foreground mt-0.5">
+                            Submit event documentation via the official Zoho form.
                           </div>
                         </div>
-                        <div className="shrink-0">{statusBadge(r.status)}</div>
+                      </div>
+                      <Button asChild size="sm" className="bg-gradient-emerald text-primary-foreground shadow-sm">
+                        <a href={DOC_HEAD_FORM_URL} target="_blank" rel="noreferrer">
+                          Upload Documentation
+                          <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+                        </a>
+                      </Button>
+                    </div>
+                  )}
+
+                  {isFinanceHead && (
+                    <div className="glass-card rounded-2xl p-5 flex items-center gap-4">
+                      <div className="h-12 w-12 shrink-0 rounded-xl bg-amber-100 text-amber-700 grid place-items-center">
+                        <IndianRupee className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-foreground">Finance Head</div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          Update and monitor the community finance balance below.
+                        </div>
                       </div>
                     </div>
-                  ))}
-                </div>
+                  )}
+                </section>
               )}
-            </div>
 
-            {/* Available Communities to Apply */}
-            {availableCommunities.length > 0 && (
-              <div className="space-y-4">
-                <div>
-                  <h2 className="text-xl font-bold text-foreground">Open ExeCom Registrations</h2>
-                  <p className="text-xs text-muted-foreground">
-                    Apply for communities you haven&apos;t registered for yet.
-                  </p>
+              {isFinanceHead && !isAdmin && (
+                <section>
+                  <FinancePanel />
+                </section>
+              )}
+
+              {/* Events You Coordinate */}
+              <section id="my-events" className="space-y-4 border-t border-border/70 pt-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-xl font-bold text-foreground">Events You Coordinate</h2>
+                    <p className="text-xs text-muted-foreground">
+                      Events created by you or assigned to you as coordinator.
+                    </p>
+                  </div>
+                  <Button asChild size="sm" className="bg-gradient-emerald text-primary-foreground shadow-sm">
+                    <Link to="/events/new">
+                      <Plus className="h-4 w-4 mr-1" />
+                      New Event
+                    </Link>
+                  </Button>
                 </div>
 
-                <div className="glass rounded-2xl p-5 grid gap-3 sm:grid-cols-2">
-                  {availableCommunities.map((c) => (
-                    <Button
-                      key={c.key}
-                      asChild
-                      variant="outline"
-                      className="h-auto justify-between rounded-xl bg-white py-3 px-4 border-border hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
-                    >
-                      {c.site_url ? (
-                        <a href={c.site_url} target="_blank" rel="noreferrer">
-                          <span className="flex items-center gap-2.5 font-semibold">
-                            <CommunityLogo community={c.short} size={22} />
-                            Apply for {c.short}
-                          </span>
-                          <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
-                        </a>
-                      ) : (
-                        <Link to={`/register/${c.key}`}>
-                          <span className="flex items-center gap-2.5 font-semibold">
-                            <CommunityLogo community={c.short} size={22} />
-                            Apply for {c.short}
-                          </span>
-                          <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
-                        </Link>
-                      )}
-                    </Button>
+                {uniqueEvents.length === 0 ? (
+                  <div className="glass rounded-2xl p-10 text-center text-sm text-muted-foreground">
+                    No events created or assigned yet.
+                  </div>
+                ) : (
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {uniqueEvents.map((e) => (
+                      <EventCard key={e.id} e={e} manage />
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* Activity Calendar */}
+              <ActivityCalendarView />
+            </TabsContent>
+          )}
+
+          {/* TAB 2: STUDENT PARTICIPATION & FEEDBACK */}
+          <TabsContent value="participation" className="mt-0 space-y-6">
+            {!showExecutiveWorkspace && uniqueEvents.length > 0 && (
+              <section id="my-events" className="space-y-4">
+                <div>
+                  <h2 className="text-xl font-bold text-foreground">Events You Coordinate</h2>
+                  <p className="text-xs text-muted-foreground">Events where you are assigned as coordinator.</p>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {uniqueEvents.map((e) => (
+                    <EventCard key={e.id} e={e} coord />
                   ))}
                 </div>
-              </div>
+              </section>
             )}
-          </section>
-        )}
 
-        {/* EXECOM MEMBERS DIRECTORY */}
-        {isExecutive && !execRevoked && (
-          <section className="space-y-4 border-t border-border/70 pt-8">
-            <div className="flex items-center gap-2">
-              <UserCheck className="h-5 w-5 text-primary" />
+            <div>
+              <div className="mb-4">
+                <h2 className="text-xl font-bold text-foreground">My Participation &amp; Feedback</h2>
+                <p className="text-xs text-muted-foreground">Track events you registered for, attended, or missed.</p>
+              </div>
+              <StudentTabs />
+            </div>
+          </TabsContent>
+
+          {/* TAB 3: APPLICATIONS & OPEN COMMUNITIES */}
+          {!execRevoked && (
+            <TabsContent value="applications" className="mt-0">
+              <div className="grid gap-6 lg:grid-cols-2">
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="text-xl font-bold text-foreground">Your ExeCom Applications</h2>
+                    <p className="text-xs text-muted-foreground">Track your submitted community executive applications.</p>
+                  </div>
+
+                  {registrations.length === 0 ? (
+                    <div className="glass rounded-2xl p-8 text-center text-sm text-muted-foreground">
+                      No applications submitted yet.
+                    </div>
+                  ) : (
+                    <div className="grid gap-3">
+                      {registrations.map((r) => (
+                        <div key={r.id} className="glass-card rounded-2xl p-4 sm:p-5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-3 min-w-0">
+                              <CommunityLogo community={r.community} size={36} className="mt-0.5 shrink-0" />
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-semibold uppercase tracking-wider text-gold">
+                                  {r.community}
+                                </div>
+                                <h3 className="font-semibold text-foreground truncate">
+                                  {r.current_position}
+                                </h3>
+                                <p className="text-xs text-muted-foreground mt-0.5">
+                                  {r.full_name} · Sem {r.semester}
+                                </p>
+                                {r.previous_position && (
+                                  <p className="text-[11px] text-muted-foreground mt-1">
+                                    Previous: {r.previous_position}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="shrink-0">{statusBadge(r.status)}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {availableCommunities.length > 0 && (
+                  <div className="space-y-4">
+                    <div>
+                      <h2 className="text-xl font-bold text-foreground">Open ExeCom Registrations</h2>
+                      <p className="text-xs text-muted-foreground">
+                        Apply for communities you haven&apos;t registered for yet.
+                      </p>
+                    </div>
+
+                    <div className="glass rounded-2xl p-5 grid gap-3 sm:grid-cols-2">
+                      {availableCommunities.map((c) => (
+                        <Button
+                          key={c.key}
+                          asChild
+                          variant="outline"
+                          className="h-auto justify-between rounded-xl bg-white py-3 px-4 border-border hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+                        >
+                          {c.site_url ? (
+                            <a href={c.site_url} target="_blank" rel="noreferrer">
+                              <span className="flex items-center gap-2.5 font-semibold">
+                                <CommunityLogo community={c.short} size={22} />
+                                Apply for {c.short}
+                              </span>
+                              <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+                            </a>
+                          ) : (
+                            <Link to={`/register/${c.key}`}>
+                              <span className="flex items-center gap-2.5 font-semibold">
+                                <CommunityLogo community={c.short} size={22} />
+                                Apply for {c.short}
+                              </span>
+                              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
+                            </Link>
+                          )}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+          )}
+
+          {/* TAB 4: EXECOM DIRECTORY */}
+          {showExecutiveWorkspace && (
+            <TabsContent value="team" className="mt-0 space-y-4">
               <div>
                 <h2 className="text-xl font-bold text-foreground">ExeCom Members Directory</h2>
                 <p className="text-xs text-muted-foreground">View approved executive members across your communities.</p>
               </div>
-            </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {execomCommunities.map((c) => (
-                <Button
-                  key={c.key}
-                  asChild
-                  variant="outline"
-                  className="h-auto justify-between rounded-xl bg-white py-3.5 px-4 border-border hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
-                >
-                  <Link to={`/execom/${c.key}`}>
-                    <span className="flex items-center gap-2.5 font-semibold">
-                      <CommunityLogo community={c.short} size={24} />
-                      {c.short} Members
-                    </span>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                  </Link>
-                </Button>
-              ))}
-            </div>
-          </section>
-        )}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {execomCommunities.map((c) => (
+                  <Button
+                    key={c.key}
+                    asChild
+                    variant="outline"
+                    className="h-auto justify-between rounded-2xl bg-white py-4 px-5 border-border hover:border-primary/40 hover:bg-primary/5 hover:text-primary shadow-sm"
+                  >
+                    <Link to={`/execom/${c.key}`}>
+                      <span className="flex items-center gap-3 font-semibold">
+                        <CommunityLogo community={c.short} size={28} />
+                        {c.short} Members
+                      </span>
+                      <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                    </Link>
+                  </Button>
+                ))}
+              </div>
+            </TabsContent>
+          )}
+        </Tabs>
       </div>
     </Layout>
   );
@@ -765,14 +825,14 @@ const StatCard = ({
   subtitle: string;
   icon: ReactNode;
 }) => (
-  <div className="glass-card min-w-0 rounded-2xl p-5">
-    <div className="flex items-start justify-between gap-3">
+  <div className="rounded-xl border border-border bg-secondary/25 p-4">
+    <div className="flex items-start justify-between gap-2">
       <div className="min-w-0">
-        <div className="text-xs font-medium text-muted-foreground">{title}</div>
-        <div className="mt-1.5 text-3xl font-bold tabular-nums text-foreground">{value}</div>
-        <div className="mt-1 text-[11px] text-muted-foreground">{subtitle}</div>
+        <div className="text-xs font-medium text-muted-foreground truncate">{title}</div>
+        <div className="mt-1 text-2xl font-bold tabular-nums text-foreground">{value}</div>
+        <div className="mt-0.5 text-[11px] text-muted-foreground truncate">{subtitle}</div>
       </div>
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
         {icon}
       </div>
     </div>

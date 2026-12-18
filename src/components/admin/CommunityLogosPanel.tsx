@@ -89,7 +89,7 @@ export const CommunityLogosPanel = () => {
           const isBusy = busy === c.key;
 
           return (
-            <div key={c.key} className="glass-strong rounded-2xl p-6">
+            <div key={c.key} className="glass-card rounded-2xl p-6">
               <div className="flex items-center gap-3">
                 <CommunityLogo community={c.key} size={48} />
                 <div>

@@ -39,14 +39,14 @@ const Coordinator = () => {
               <Badge variant="outline" className="capitalize">{event.status}</Badge>
             </div>
 
-            <div className="mt-8 glass-strong rounded-2xl p-6">
+            <div className="mt-8 rounded-2xl border border-border bg-white shadow-sm p-6">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold flex items-center gap-2"><Users className="h-5 w-5 text-primary" /> Participants</h2>
-                <span className="text-sm text-muted-foreground">{participants.length} total</span>
+                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{participants.length} total</span>
               </div>
               <div className="mt-4 grid gap-3">
                 {participants.map((p) => (
-                  <div key={p.id} className="rounded-xl border border-border/60 p-4 hover:border-primary/40 transition-smooth">
+                  <div key={p.id} className="rounded-xl border border-border bg-secondary/20 p-4 hover:border-primary/40 transition-smooth">
                     <div className="flex items-start justify-between flex-wrap gap-2">
                       <div>
                         <div className="font-medium">{p.full_name}</div>

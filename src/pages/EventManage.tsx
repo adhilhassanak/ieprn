@@ -220,7 +220,7 @@ const EventManage = () => {
         </div>
 
         {canEdit && (
-          <form onSubmit={save} className="mt-6 glass-strong rounded-2xl p-6 space-y-4">
+          <form onSubmit={save} className="mt-6 rounded-2xl border border-border bg-white shadow-sm p-6 space-y-4">
             <h2 className="text-lg font-semibold">Edit details</h2>
             <div><Label>Name</Label><Input value={event.name} onChange={(e) => setEvent({ ...event, name: e.target.value })} /></div>
             <div><Label>Description</Label><Textarea rows={3} value={event.description ?? ""} onChange={(e) => setEvent({ ...event, description: e.target.value })} /></div>
@@ -363,7 +363,7 @@ const EventManage = () => {
 
         {/* Poster & brochure management (admin + coordinators) */}
         {canEdit && (
-          <section className="mt-8 glass rounded-2xl p-6">
+          <section className="mt-8 rounded-2xl border border-border bg-white shadow-sm p-6">
             <h2 className="text-lg font-semibold">Event files</h2>
             <p className="text-xs text-muted-foreground mt-1">Only admin and event coordinators can upload, replace or delete.</p>
             <div className="mt-4 grid md:grid-cols-2 gap-4">
@@ -390,7 +390,7 @@ const EventManage = () => {
 
 
         {/* Registered count override (admin or assigned coordinator) */}
-        <section className="mt-8 glass rounded-2xl p-6">
+        <section className="mt-8 rounded-2xl border border-border bg-white shadow-sm p-6">
           <h2 className="text-lg font-semibold">Registered student count</h2>
           <div className="mt-3 grid sm:grid-cols-2 gap-4">
             <div className="rounded-xl border border-border/60 p-4">
@@ -454,7 +454,7 @@ const EventManage = () => {
         </section>
 
         {canEdit && (event.registration_mode ?? "internal") === "internal" && (
-          <section className="mt-8 glass rounded-2xl p-6">
+          <section className="mt-8 rounded-2xl border border-border bg-white shadow-sm p-6">
             <h2 className="text-lg font-semibold">Registration questions</h2>
             <p className="text-xs text-muted-foreground mb-3">If you add questions, people registering see only these questions.</p>
             <QuestionBuilder value={questions} onChange={setQuestions} />
@@ -463,23 +463,23 @@ const EventManage = () => {
         )}
 
         {/* Participants + attendance */}
-        <section className="mt-8 glass rounded-2xl p-6">
+        <section className="mt-8 rounded-2xl border border-border bg-white shadow-sm p-6">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h2 className="text-lg font-semibold">Participants & attendance ({participants.length})</h2>
-            <Button size="sm" variant="outline" disabled={participants.length === 0} onClick={downloadCsv}><Download className="h-4 w-4 mr-1" /> Download CSV</Button>
+            <h2 className="text-lg font-semibold">Participants &amp; attendance ({participants.length})</h2>
+            <Button size="sm" variant="outline" disabled={participants.length === 0} onClick={downloadCsv} className="bg-white"><Download className="h-4 w-4 mr-1" /> Download CSV</Button>
           </div>
-          <div className="mt-4 overflow-x-auto">
+          <div className="mt-4 overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-sm">
-              <thead className="text-left text-xs uppercase text-muted-foreground border-b border-border">
-                <tr><th className="py-2">Name</th><th>Gmail</th><th>Phone</th><th>Sem</th>{questions.map((q) => <th key={q.id} className="px-2">{q.label}</th>)}<th>Present</th></tr>
+              <thead className="bg-secondary/60 text-left text-xs uppercase text-muted-foreground border-b border-border">
+                <tr><th className="px-3 py-2.5">Name</th><th className="px-3 py-2.5">Gmail</th><th className="px-3 py-2.5">Phone</th><th className="px-3 py-2.5">Sem</th>{questions.map((q) => <th key={q.id} className="px-3 py-2.5">{q.label}</th>)}<th className="px-3 py-2.5">Present</th></tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-border/60">
                 {participants.map((p) => (
-                  <tr key={p.id} className="border-b border-border/50">
-                    <td className="py-2">{p.full_name}</td>
-                    <td>{p.gmail}</td>
-                    <td>{p.phone}</td>
-                    <td>{p.semester}</td>
+                  <tr key={p.id} className="hover:bg-secondary/25 transition-smooth">
+                    <td className="px-3 py-2.5 font-medium">{p.full_name}</td>
+                    <td className="px-3 py-2.5">{p.gmail}</td>
+                    <td className="px-3 py-2.5">{p.phone}</td>
+                    <td className="px-3 py-2.5">{p.semester}</td>
                     {questions.map((q) => {
                       const v = p.answers?.[q.id];
                       return <td key={q.id} className="px-2">{q.type === "file" && v ? <a href={v} target="_blank" rel="noreferrer" className="text-primary underline">View</a> : Array.isArray(v) ? v.join(", ") : v ?? ""}</td>;

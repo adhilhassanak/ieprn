@@ -49,7 +49,7 @@ export const PrincipalManager = () => {
   };
 
   return (
-    <div className="glass rounded-xl p-5 space-y-4 max-w-2xl">
+    <div className="glass-card rounded-2xl p-6 space-y-4 max-w-2xl">
       <h3 className="font-semibold">Principal</h3>
       <div className="grid md:grid-cols-2 gap-3">
         <div><Label>Name *</Label><Input value={draft.name ?? ""} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></div>

@@ -132,11 +132,13 @@ const EventDetails = () => {
     <Layout>
       <div className="container py-10 max-w-3xl">
         <BackButton />
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="glass-strong rounded-2xl overflow-hidden">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border border-border bg-white shadow-elevated overflow-hidden">
           {event.poster_url && (
-            <img src={event.poster_url} alt={event.name} className="w-full max-h-[420px] object-cover" />
+            <div className="bg-secondary/40 border-b border-border/60">
+              <img src={event.poster_url} alt={event.name} className="w-full max-h-[440px] object-cover" />
+            </div>
           )}
-          <div className="p-8">
+          <div className="p-6 md:p-8">
             <div className="flex flex-wrap items-center gap-2">
               <Badge className="bg-gradient-gold text-gold-foreground">{event.community}</Badge>
               {Array.isArray(event.collaborators) && event.collaborators.length > 0 && (
@@ -228,7 +230,7 @@ const EventDetails = () => {
         </motion.div>
 
         {/* Registration */}
-        <div className="mt-8 glass rounded-2xl p-6 md:p-8">
+        <div className="mt-8 rounded-3xl border border-border bg-white shadow-sm p-6 md:p-8">
           <h2 className="text-xl font-semibold flex items-center gap-2">
             Register
             {event.registration_mode === "external" && (
@@ -278,9 +280,9 @@ const EventDetails = () => {
 };
 
 const Info = ({ icon: Icon, label }: { icon: any; label: string }) => (
-  <div className="flex items-center gap-2 rounded-lg border border-border/60 px-3 py-2">
-    <Icon className="h-4 w-4 text-primary" />
-    <span>{label}</span>
+  <div className="flex items-center gap-2.5 rounded-xl border border-border bg-secondary/30 px-3.5 py-2.5 text-foreground">
+    <Icon className="h-4 w-4 text-primary shrink-0" />
+    <span className="font-medium text-xs sm:text-sm truncate">{label}</span>
   </div>
 );
 

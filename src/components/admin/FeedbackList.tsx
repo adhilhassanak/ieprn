@@ -49,7 +49,7 @@ export const FeedbackList = () => {
   return (
     <div className="grid gap-3">
       {items.map((f) => (
-        <div key={f.id} className="glass rounded-xl p-4 flex gap-3">
+        <div key={f.id} className="glass-card rounded-2xl p-5 flex gap-3.5">
           <MessageSquare className="h-5 w-5 text-primary mt-0.5 shrink-0" />
           <div className="flex-1 min-w-0">
             <div className="text-sm font-medium">

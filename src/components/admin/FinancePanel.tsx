@@ -57,17 +57,17 @@ export const FinancePanel = () => {
 
   return (
     <div className="space-y-6">
-      <div className="glass rounded-xl p-5">
-        <div className="text-xs uppercase tracking-wide text-muted-foreground">Current balance</div>
-        <div className="mt-1 flex items-center gap-1 text-3xl font-bold text-gold">
+      <div className="glass-card rounded-2xl p-6">
+        <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Current balance</div>
+        <div className="mt-1.5 flex items-center gap-1 text-3xl font-bold tabular-nums text-gold">
           <IndianRupee className="h-6 w-6" />
           {current.toLocaleString("en-IN")}
         </div>
       </div>
 
       {canEdit && (
-        <div className="glass rounded-xl p-5">
-          <h3 className="font-semibold">Add finance entry</h3>
+        <div className="glass-card rounded-2xl p-6">
+          <h3 className="font-semibold text-foreground">Add finance entry</h3>
           <div className="mt-3 grid md:grid-cols-3 gap-2">
             <div>
               <Label>Amount (₹)</Label>
@@ -91,7 +91,7 @@ export const FinancePanel = () => {
         ) : (
           <div className="grid gap-2">
             {entries.map((e) => (
-              <div key={e.id} className="glass rounded-lg p-3 flex items-center gap-3">
+              <div key={e.id} className="glass-card rounded-xl p-3.5 flex items-center gap-3">
                 <div className="flex items-center gap-1 font-semibold">
                   <IndianRupee className="h-4 w-4" />
                   {Number(e.amount).toLocaleString("en-IN")}

@@ -52,7 +52,7 @@ export function AiTrainingManager() {
   );
 
   return (
-    <div className="glass rounded-2xl p-5 space-y-4">
+    <div className="glass-card rounded-2xl p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="font-semibold">Teach the AI assistant</h3>

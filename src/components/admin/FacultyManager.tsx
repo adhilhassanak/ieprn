@@ -61,7 +61,7 @@ export const FacultyManager = () => {
 
   return (
     <div className="space-y-6">
-      <div className="glass rounded-xl p-5 space-y-4">
+      <div className="glass-card rounded-2xl p-6 space-y-4">
         <h3 className="font-semibold">{editId ? "Edit faculty" : "Add new faculty"}</h3>
         <div className="grid md:grid-cols-2 gap-3">
           <div><Label>Name *</Label><Input value={draft.name ?? ""} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></div>
@@ -98,7 +98,7 @@ export const FacultyManager = () => {
 
       <div className="grid gap-3">
         {faculty.map((f) => (
-          <div key={f.id} className="glass rounded-xl p-4 flex flex-wrap items-center gap-3">
+          <div key={f.id} className="glass-card rounded-2xl p-4 flex flex-wrap items-center gap-3">
             {f.photo_url ? <img src={f.photo_url} alt={f.name} className="h-14 w-14 rounded-lg object-cover" /> : <div className="h-14 w-14 rounded-lg bg-secondary grid place-items-center"><UserCircle2 className="h-7 w-7 text-muted-foreground" /></div>}
             <div className="flex-1 min-w-[200px]">
               <div className="font-medium">{f.name} {f.designation && <Badge variant="outline" className="ml-2 text-xs">{f.designation}</Badge>} {!f.active && <Badge variant="destructive" className="ml-1 text-xs">inactive</Badge>}</div>
