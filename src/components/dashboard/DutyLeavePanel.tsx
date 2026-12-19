@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   FileText,
   Download,
@@ -14,10 +15,8 @@ import {
   Calendar,
   BookOpen,
   Users,
-  UserPlus,
-  Plus,
-  X,
   UserCheck,
+  ClipboardCheck,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -69,7 +68,7 @@ const PERIOD_PRESETS = [
   { label: "P5–P6", value: "Period 5–6" },
 ];
 
-const draftStorageKey = (eventId: string) => `ieprn-duty-leave-v1-${eventId}`;
+const draftStorageKey = (eventId: string) => `ieprn-duty-leave-v2-${eventId}`;
 
 export const DutyLeavePanel = ({
   events,
@@ -92,7 +91,6 @@ export const DutyLeavePanel = ({
   );
 
   const [loading, setLoading] = useState(false);
-  const [sourceMode, setSourceMode] = useState<"present" | "all">("present");
   const [totalRegistered, setTotalRegistered] = useState(0);
   const [presentCount, setPresentCount] = useState(0);
   const [students, setStudents] = useState<DutyLeaveStudent[]>([]);
@@ -113,18 +111,8 @@ export const DutyLeavePanel = ({
   const [previewHtml, setPreviewHtml] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
 
-  // Manual student addition
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newDept, setNewDept] = useState("CSE");
-  const [newSem, setNewSem] = useState("S5");
-  const [newDiv, setNewDiv] = useState("A");
-  const [newRoll, setNewRoll] = useState("");
-  const [newPeriodOverride, setNewPeriodOverride] = useState("");
-
-  const loadParticipants = async (
+  const loadPresentAttendees = async (
     evt: DutyLeaveEventSummary | null,
-    mode: "present" | "all",
     ignoreDraft = false
   ) => {
     if (!evt) {
@@ -169,7 +157,9 @@ export const DutyLeavePanel = ({
       const presentAtt = att ?? [];
       const presentIdSet = new Set(presentAtt.map((a) => a.participant_id).filter(Boolean));
       const presentGmailSet = new Set(
-        presentAtt.map((a) => String(a.participant_gmail ?? "").trim().toLowerCase()).filter(Boolean)
+        presentAtt
+          .map((a) => String(a.participant_gmail ?? "").trim().toLowerCase())
+          .filter(Boolean)
       );
 
       const hintMap = new Map<string, ExecomProfileHint>();
@@ -178,6 +168,7 @@ export const DutyLeavePanel = ({
         if (gm) hintMap.set(gm, r as ExecomProfileHint);
       }
 
+      // Strictly include only attendance-marked (present === true) participants
       const presentRows = allParts.filter(
         (p) =>
           presentIdSet.has(p.id) ||
@@ -187,8 +178,7 @@ export const DutyLeavePanel = ({
       setTotalRegistered(allParts.length);
       setPresentCount(presentRows.length);
 
-      const targetRows = mode === "present" ? presentRows : allParts;
-      const parsed = targetRows.map((row) =>
+      const parsed = presentRows.map((row) =>
         parseStudentFromParticipant(
           row,
           hintMap.get(String(row.gmail ?? "").trim().toLowerCase())
@@ -209,11 +199,9 @@ export const DutyLeavePanel = ({
               const savedMap = new Map<string, DutyLeaveStudent>(
                 draft.students.map((s: DutyLeaveStudent) => [s.id, s])
               );
+              // Keep only currently present attendees, applying any inline edits made to them
               const merged = parsed.map((s) => savedMap.get(s.id) ?? s);
-              const manuals = draft.students.filter((s: DutyLeaveStudent) =>
-                s.id.startsWith("manual_")
-              );
-              setStudents([...merged, ...manuals]);
+              setStudents(merged);
               setLoading(false);
               return;
             }
@@ -225,7 +213,7 @@ export const DutyLeavePanel = ({
 
       setStudents(parsed);
     } catch (err: any) {
-      setAlert({ type: "error", text: err?.message || "Failed to load event attendees." });
+      setAlert({ type: "error", text: err?.message || "Failed to load attendance-marked participants." });
     } finally {
       setLoading(false);
     }
@@ -252,7 +240,7 @@ export const DutyLeavePanel = ({
     setCoordinatorName(
       coordinatorDefaultName || user?.user_metadata?.full_name || user?.email || ""
     );
-    void loadParticipants(selectedEvent, sourceMode, false);
+    void loadPresentAttendees(selectedEvent, false);
   }, [selectedEvent?.id]);
 
   // Persist local draft automatically without touching database
@@ -309,36 +297,6 @@ export const DutyLeavePanel = ({
     value: string | boolean
   ) => {
     setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, [field]: value } : s)));
-  };
-
-  const handleAddManualStudent = (e: FormEvent) => {
-    e.preventDefault();
-    const cleanName = newName.trim();
-    if (!cleanName) {
-      setAlert({ type: "error", text: "Please enter the student's full name." });
-      return;
-    }
-
-    const entry: DutyLeaveStudent = {
-      id: `manual_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      name: cleanName,
-      email: "",
-      department: newDept.trim().toUpperCase() || "Unassigned",
-      semester: newSem.trim().toUpperCase() || "Unassigned",
-      division: newDiv.trim().toUpperCase(),
-      rollNo: newRoll.trim(),
-      customDateSubjectPeriod: newPeriodOverride.trim() || undefined,
-      included: true,
-    };
-
-    setStudents((prev) => [...prev, entry]);
-    setNewName("");
-    setNewRoll("");
-    setNewPeriodOverride("");
-    setAlert({
-      type: "success",
-      text: `Added ${cleanName} to ${entry.semester} ${entry.department}${entry.division ? ` ${entry.division}` : ""}.`,
-    });
   };
 
   const triggerDownload = (blob: Blob, filename: string) => {
@@ -436,7 +394,7 @@ export const DutyLeavePanel = ({
     setEventDate(formatDutyLeaveDate(selectedEvent.event_date));
     setSubject("");
     setPeriod("");
-    void loadParticipants(selectedEvent, sourceMode, true);
+    void loadPresentAttendees(selectedEvent, true);
   };
 
   return (
@@ -451,7 +409,7 @@ export const DutyLeavePanel = ({
             <div>
               <h2 className="text-lg font-bold text-foreground">CEP Duty Leave Generator</h2>
               <p className="text-xs text-muted-foreground">
-                Splits participants into Dept / Sem / Division A4 sheets and strikes out vacant rows automatically.
+                Generates official CEP Request for Duty Leave sheets exclusively for participants marked Present.
               </p>
             </div>
           </div>
@@ -477,7 +435,7 @@ export const DutyLeavePanel = ({
               variant="outline"
               size="sm"
               disabled={loading || !selectedEvent}
-              onClick={() => void loadParticipants(selectedEvent, sourceMode, false)}
+              onClick={() => void loadPresentAttendees(selectedEvent, false)}
               className="h-9 bg-white text-xs"
             >
               <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} />
@@ -491,75 +449,50 @@ export const DutyLeavePanel = ({
               disabled={loading || !selectedEvent}
               onClick={handleResetDraft}
               className="h-9 bg-white text-xs"
-              title="Reset local edits and reload from database"
+              title="Reset local edits and reload attendance"
             >
               <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
               Reset
             </Button>
 
-            <Button
-              type="button"
-              size="sm"
-              disabled={!selectedEvent}
-              variant={showAddForm ? "default" : "outline"}
-              onClick={() => setShowAddForm((p) => !p)}
-              className={`h-9 text-xs font-semibold ${
-                showAddForm
-                  ? "bg-primary text-primary-foreground"
-                  : "border-primary/30 bg-primary/8 text-primary hover:bg-primary/15"
-              }`}
-            >
-              {showAddForm ? <X className="h-3.5 w-3.5 mr-1" /> : <UserPlus className="h-3.5 w-3.5 mr-1" />}
-              {showAddForm ? "Close Form" : "Add Student"}
-            </Button>
+            {selectedEvent && (
+              <Button
+                asChild
+                size="sm"
+                className="h-9 bg-primary/10 text-primary hover:bg-primary/20 border-0 shadow-none text-xs font-semibold"
+              >
+                <Link to={`/events/${selectedEvent.id}/coordinator`}>
+                  <ClipboardCheck className="h-3.5 w-3.5 mr-1.5" />
+                  Mark Attendance
+                </Link>
+              </Button>
+            )}
           </div>
         </div>
 
-        {/* SOURCE MODE + METADATA INPUTS */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/25 px-4 py-2.5">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="font-semibold text-foreground">Participant Source:</span>
-            <div className="inline-flex rounded-lg border border-border bg-white p-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setSourceMode("present");
-                  void loadParticipants(selectedEvent, "present", false);
-                }}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-smooth ${
-                  sourceMode === "present"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Present Only ({presentCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSourceMode("all");
-                  void loadParticipants(selectedEvent, "all", false);
-                }}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-smooth ${
-                  sourceMode === "all"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                All Registered ({totalRegistered})
-              </button>
-            </div>
+        {/* ATTENDANCE-ONLY POLICY BANNER */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-2 text-emerald-900">
+            <UserCheck className="h-4 w-4 text-emerald-700 shrink-0" />
+            <span>
+              <strong>Attendance Verified Only:</strong> Duty leave is restricted to participants marked <strong>Present</strong> ({presentCount} of {totalRegistered} registered).
+            </span>
           </div>
-          <span className="text-[11px] text-muted-foreground">
-            Edits auto-save locally in your browser without altering event records.
-          </span>
+          {selectedEvent && (
+            <Link
+              to={`/events/${selectedEvent.id}/coordinator`}
+              className="font-semibold text-primary hover:underline"
+            >
+              Open Participants &amp; Attendance →
+            </Link>
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
           <div className="md:col-span-4 space-y-1.5">
             <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
               <FileText className="h-3.5 w-3.5 text-primary" />
-              Programme / Nature of Duty *
+              Nature of duty / programme attended *
             </label>
             <Input
               value={eventTitle}
@@ -616,7 +549,7 @@ export const DutyLeavePanel = ({
           <div className="md:col-span-2 space-y-1.5">
             <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
               <UserCheck className="h-3.5 w-3.5 text-primary" />
-              Coordinator
+              Staff In Charge
             </label>
             <Input
               value={coordinatorName}
@@ -681,7 +614,7 @@ export const DutyLeavePanel = ({
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline" className="bg-secondary/40 text-xs font-semibold">
               <Users className="h-3 w-3 mr-1 text-primary" />
-              {includedStudents.length} Included ({totalRegistered} registered)
+              {includedStudents.length} Eligible Present ({totalRegistered} registered)
             </Badge>
             <Badge className="bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 text-xs font-semibold">
               {groups.length} Class Form{groups.length === 1 ? "" : "s"}
@@ -737,109 +670,13 @@ export const DutyLeavePanel = ({
         </div>
       </div>
 
-      {/* MANUAL ADD STUDENT FORM */}
-      {showAddForm && (
-        <div className="rounded-2xl border border-primary/30 bg-emerald-50/40 p-5 shadow-sm space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-              <UserPlus className="h-4 w-4 text-primary" />
-              Add Volunteer, Coordinator, or Offline Attendee
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowAddForm(false)}
-              className="rounded-md p-1 text-muted-foreground hover:text-foreground"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <form onSubmit={handleAddManualStudent} className="grid grid-cols-1 gap-3 sm:grid-cols-12 items-end">
-            <div className="sm:col-span-3 space-y-1">
-              <label className="text-[11px] font-semibold text-foreground">Student Name *</label>
-              <Input
-                required
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="Full name"
-                className="h-9 text-xs bg-white"
-              />
-            </div>
-
-            <div className="sm:col-span-2 space-y-1">
-              <label className="text-[11px] font-semibold text-foreground">Department</label>
-              <select
-                value={DUTY_LEAVE_DEPARTMENTS.includes(newDept as any) ? newDept : "__custom__"}
-                onChange={(e) => {
-                  if (e.target.value === "__custom__") {
-                    const c = window.prompt("Enter Department code (e.g. CE):", newDept);
-                    if (c?.trim()) setNewDept(c.trim().toUpperCase());
-                  } else {
-                    setNewDept(e.target.value);
-                  }
-                }}
-                className="h-9 w-full rounded-md border border-input bg-white px-2.5 text-xs font-semibold"
-              >
-                {DUTY_LEAVE_DEPARTMENTS.map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-                <option value="__custom__">
-                  {DUTY_LEAVE_DEPARTMENTS.includes(newDept as any) ? "Custom..." : newDept}
-                </option>
-              </select>
-            </div>
-
-            <div className="sm:col-span-2 space-y-1">
-              <label className="text-[11px] font-semibold text-foreground">Semester</label>
-              <select
-                value={newSem}
-                onChange={(e) => setNewSem(e.target.value)}
-                className="h-9 w-full rounded-md border border-input bg-white px-2.5 text-xs font-semibold"
-              >
-                {DUTY_LEAVE_SEMESTERS.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="sm:col-span-1 space-y-1">
-              <label className="text-[11px] font-semibold text-foreground">Division</label>
-              <Input
-                value={newDiv}
-                onChange={(e) => setNewDiv(e.target.value.toUpperCase())}
-                placeholder="A"
-                maxLength={4}
-                className="h-9 text-xs text-center font-semibold bg-white"
-              />
-            </div>
-
-            <div className="sm:col-span-2 space-y-1">
-              <label className="text-[11px] font-semibold text-foreground">Roll No.</label>
-              <Input
-                value={newRoll}
-                onChange={(e) => setNewRoll(e.target.value)}
-                placeholder="e.g. 24"
-                className="h-9 text-xs text-center font-mono bg-white"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <Button type="submit" size="sm" className="w-full h-9 bg-gradient-emerald text-primary-foreground text-xs font-semibold">
-                <Plus className="h-3.5 w-3.5 mr-1" />
-                Add Name
-              </Button>
-            </div>
-          </form>
-        </div>
-      )}
-
       {/* UNASSIGNED WARNING */}
       {unassignedCount > 0 && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
           <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
           <div>
             <strong>
-              {unassignedCount} student{unassignedCount === 1 ? " has" : "s have"} missing Department or Semester details.
+              {unassignedCount} present student{unassignedCount === 1 ? " has" : "s have"} missing Department or Semester details.
             </strong>{" "}
             Select their Department, Semester, Division, and Roll No. in the table below — they will automatically regroup into the right class sheet.
           </div>
@@ -850,48 +687,27 @@ export const DutyLeavePanel = ({
       {loading ? (
         <div className="rounded-2xl border border-border bg-white p-12 text-center shadow-sm space-y-2">
           <Loader2 className="h-7 w-7 text-primary animate-spin mx-auto" />
-          <p className="text-xs text-muted-foreground">Loading participants and attendance...</p>
+          <p className="text-xs text-muted-foreground">Loading attendance-marked participants...</p>
         </div>
       ) : includedStudents.length === 0 && removedStudents.length === 0 ? (
         <div className="rounded-2xl border border-border bg-white p-10 text-center shadow-sm space-y-3">
           <Users className="h-10 w-10 text-muted-foreground/40 mx-auto" />
-          <h3 className="text-sm font-bold text-foreground">
-            {sourceMode === "present"
-              ? "No Marked-Present Participants Found"
-              : "No Registered Participants Found"}
-          </h3>
+          <h3 className="text-sm font-bold text-foreground">No Attendance-Marked Participants Found</h3>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
-            {sourceMode === "present" && totalRegistered > 0
-              ? `This event has ${totalRegistered} registered participant(s), but attendance hasn't been marked Present yet. Switch to "All Registered" above or add names manually.`
-              : "Select an event with participants or add volunteers/coordinators manually."}
+            {totalRegistered > 0
+              ? `This event has ${totalRegistered} registered participant(s), but none are marked Present yet. Mark attendance first to generate Duty Leave forms.`
+              : "No participants have been marked Present for this event yet."}
           </p>
-          <div className="flex flex-wrap justify-center gap-2 pt-1">
-            {sourceMode === "present" && totalRegistered > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setSourceMode("all");
-                  void loadParticipants(selectedEvent, "all", false);
-                }}
-                className="bg-white text-xs font-semibold"
-              >
-                Load All Registered ({totalRegistered})
+          {selectedEvent && (
+            <div className="pt-1">
+              <Button asChild size="sm" className="bg-gradient-emerald text-primary-foreground text-xs font-semibold">
+                <Link to={`/events/${selectedEvent.id}/coordinator`}>
+                  <ClipboardCheck className="h-3.5 w-3.5 mr-1.5" />
+                  Mark Attendance ({totalRegistered} Registered)
+                </Link>
               </Button>
-            )}
-            {selectedEvent && (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => setShowAddForm(true)}
-                className="bg-gradient-emerald text-primary-foreground text-xs font-semibold"
-              >
-                <UserPlus className="h-3.5 w-3.5 mr-1.5" />
-                Add Student Manually
-              </Button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-4">
@@ -909,7 +725,7 @@ export const DutyLeavePanel = ({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold text-foreground">{group.classLabel}</span>
                     <Badge variant="outline" className="bg-white text-[11px] font-semibold">
-                      {group.students.length} student{group.students.length === 1 ? "" : "s"} · {pageCount}{" "}
+                      {group.students.length} present · {pageCount}{" "}
                       {pageCount === 1 ? "sheet" : "sheets"}
                     </Badge>
                     <span className="hidden md:inline rounded-md border border-border bg-white px-2 py-0.5 text-[11px] font-mono text-muted-foreground">
@@ -966,7 +782,7 @@ export const DutyLeavePanel = ({
                         <th className="py-2.5 px-2.5 w-24">Semester</th>
                         <th className="py-2.5 px-2.5 w-20">Div</th>
                         <th className="py-2.5 px-2.5 w-24">Roll No.</th>
-                        <th className="py-2.5 px-3 min-w-[160px]">Date / Subject / Period</th>
+                        <th className="py-2.5 px-3 min-w-[160px]">Date, Subject and Period</th>
                         <th className="py-2.5 px-3 w-16 text-right">Drop</th>
                       </tr>
                     </thead>
@@ -984,15 +800,11 @@ export const DutyLeavePanel = ({
                                 onChange={(e) => updateStudentField(student.id, "name", e.target.value)}
                                 className="h-8 text-xs font-semibold bg-white"
                               />
-                              {student.id.startsWith("manual_") ? (
-                                <span className="text-[10px] text-primary font-semibold block mt-0.5">
-                                  Added manually
-                                </span>
-                              ) : student.rawSource ? (
+                              {student.rawSource && (
                                 <span className="text-[10px] text-muted-foreground block mt-0.5 truncate max-w-[200px]">
                                   Reg: {student.rawSource}
                                 </span>
-                              ) : null}
+                              )}
                             </td>
                             <td className="py-2 px-2.5">
                               <select
@@ -1144,7 +956,7 @@ export const DutyLeavePanel = ({
                 Duty Leave Preview — {previewTitle}
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground">
-                Official A4 CEP Duty Leave layout with auto-struck vacant rows.
+                Official A4 CEP Request for Duty Leave (20 rows per sheet, vacant rows struck out).
               </DialogDescription>
             </div>
             <Button
@@ -1170,4 +982,3 @@ export const DutyLeavePanel = ({
     </div>
   );
 };
-

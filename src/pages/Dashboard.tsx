@@ -644,7 +644,7 @@ const Dashboard = () => {
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {uniqueEvents.map((e) => (
-                      <EventCard key={e.id} e={e} manage />
+                      <EventCard key={e.id} e={e} manage coord />
                     ))}
                   </div>
                 )}
@@ -889,8 +889,16 @@ const EventCard = ({
         )}
 
         {coord && (
-          <Button asChild size="sm" variant="ghost" className="h-8 px-3 text-xs">
-            <Link to={`/events/${e.id}/coordinator`}>Participants</Link>
+          <Button
+            asChild
+            size="sm"
+            variant="outline"
+            className="h-8 px-3 text-xs border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100"
+          >
+            <Link to={`/events/${e.id}/coordinator`}>
+              <Users className="h-3.5 w-3.5 mr-1" />
+              Participants
+            </Link>
           </Button>
         )}
       </div>

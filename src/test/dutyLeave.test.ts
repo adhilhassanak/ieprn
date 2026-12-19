@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  ROWS_PER_FORM,
   buildDutyLeaveHtmlDocument,
   groupDutyLeaveStudents,
   normalizeDepartment,
@@ -36,7 +37,9 @@ describe("dutyLeave utility", () => {
     expect(student.included).toBe(true);
   });
 
-  it("groups included students by class and builds A4 HTML sheets with 15 rows", () => {
+  it("groups included students by class and builds CEP Request for Duty Leave HTML with 20 rows", () => {
+    expect(ROWS_PER_FORM).toBe(20);
+
     const students = [
       {
         id: "1",
@@ -74,10 +77,14 @@ describe("dutyLeave utility", () => {
       coordinatorName: "Lead Name",
     });
 
-    expect(html).toContain("APPLICATION FOR DUTY LEAVE");
+    expect(html).toContain("Request for Duty Leave");
+    expect(html).toContain("VISION");
+    expect(html).toContain("MISSION");
+    expect(html).toContain("Class Tutor");
+    expect(html).toContain("Staff In charge");
     expect(html).toContain("Student One");
     expect(html).not.toContain("Excluded Student");
     expect(html).toContain("vacant-row");
+    expect(html).toContain('<td class="serial">20</td>');
   });
 });
-

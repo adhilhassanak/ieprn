@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Layout } from "@/components/Layout";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+import { AnimatedBackground } from "@/components/AnimatedBackground";
 import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -306,130 +308,136 @@ const Admin = () => {
   const pendingCount = stat("pending");
 
   return (
-    <Layout>
-      <div className="container py-8 md:py-10 space-y-6">
-        <BackButton />
+    <div className="min-h-screen flex flex-col">
+      <AnimatedBackground />
+      <Navbar />
 
-        {/* ADMIN HEADER */}
-        <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
-                <Shield className="h-3.5 w-3.5" />
-                IE-Prn · Administration
-              </div>
-              <h1 className="mt-1 text-2xl font-bold text-foreground md:text-3xl">
-                Admin <span className="text-gradient-emerald">Control Panel</span>
-              </h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Manage applications, campus events, community content, and portal settings.
-              </p>
-            </div>
-            <Button variant="outline" size="sm" onClick={load} disabled={refreshing} className="bg-white">
-              <RefreshCw className={`h-4 w-4 mr-1.5 ${refreshing ? "animate-spin" : ""}`} />
-              Refresh Data
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => setActiveTab(value as AdminTabKey)}
+        className="flex-1 flex flex-col"
+      >
+        {/* FROZEN TOP-TO-BOTTOM LEFT MENUBAR (DESKTOP) */}
+        <aside
+          aria-label="Admin sections"
+          className="border-b border-border bg-white/95 backdrop-blur-md p-3 lg:fixed lg:top-16 lg:left-0 lg:bottom-0 lg:w-64 lg:border-b-0 lg:border-r lg:overflow-y-auto lg:p-4 z-30"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2 lg:mb-3">
+            <span className="hidden lg:inline px-2.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Admin Menu
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? "Close admin menu" : "Open admin menu"}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="h-9 w-full justify-between bg-white lg:hidden"
+            >
+              <span className="flex items-center gap-2 truncate font-medium">
+                <Menu className="h-4 w-4 text-primary" />
+                {activeTabMeta.label}
+              </span>
+              <span className="text-xs text-muted-foreground">{mobileMenuOpen ? "Hide" : "Browse"}</span>
             </Button>
           </div>
 
-          {/* KPI STRIP */}
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <Stat label="Applications" value={regs.length} icon={ClipboardList} />
-            <Stat label="Pending Review" value={pendingCount} accent="gold" icon={Clock} />
-            <Stat label="Approved Members" value={stat("approved")} accent="emerald" icon={CheckCircle2} />
-            <Stat label="Total Events" value={events.length} icon={CalendarDays} />
-            <Stat label="₹ Funds" value={totalFunds} accent="gold" icon={IndianRupee} />
-          </div>
-        </div>
-
-        {/* WORKSPACE: STATIC LEFT SIDEBAR + ACTIVE PANEL */}
-        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as AdminTabKey)}>
-          <div className="grid items-start gap-6 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
-            {/* STATIC SIDEBAR */}
-            <aside
-              aria-label="Admin sections"
-              className="rounded-2xl border border-border bg-white p-3 shadow-sm"
-            >
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="hidden lg:inline px-2.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Admin Menu
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  aria-expanded={mobileMenuOpen}
-                  aria-label={mobileMenuOpen ? "Close admin menu" : "Open admin menu"}
-                  onClick={() => setMobileMenuOpen((open) => !open)}
-                  className="h-9 w-full justify-between bg-white lg:hidden"
-                >
-                  <span className="flex items-center gap-2 truncate font-medium">
-                    <Menu className="h-4 w-4 text-primary" />
-                    {activeTabMeta.label}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{mobileMenuOpen ? "Hide" : "Browse"}</span>
-                </Button>
-              </div>
-
-              <div
-                className={`${
-                  mobileMenuOpen ? "flex" : "hidden lg:flex"
-                } flex-col gap-4 pt-1`}
-              >
-                {ADMIN_NAV_GROUPS.map((group) => (
-                  <div key={group.label} className="flex flex-col gap-1">
-                    <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {group.label}
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      {group.items.map((item) => {
-                        const Icon = item.icon;
-                        const selected = activeTab === item.value;
-                        const badgeCount =
-                          item.value === "regs" && pendingCount > 0
-                            ? pendingCount
-                            : item.value === "events" && events.length > 0
-                            ? events.length
-                            : null;
-                        return (
-                          <button
-                            key={item.value}
-                            type="button"
-                            aria-pressed={selected}
-                            onClick={() => {
-                              setActiveTab(item.value);
-                              setMobileMenuOpen(false);
-                            }}
-                            className={`flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-xs font-medium transition-smooth ${
+          <div
+            className={`${
+              mobileMenuOpen ? "flex" : "hidden lg:flex"
+            } max-h-[65vh] overflow-y-auto flex-col gap-4 pt-1 lg:max-h-none lg:overflow-visible`}
+          >
+            {ADMIN_NAV_GROUPS.map((group) => (
+              <div key={group.label} className="flex flex-col gap-1">
+                <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {group.label}
+                </div>
+                <div className="flex flex-col gap-1">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const selected = activeTab === item.value;
+                    const badgeCount =
+                      item.value === "regs" && pendingCount > 0
+                        ? pendingCount
+                        : item.value === "events" && events.length > 0
+                        ? events.length
+                        : null;
+                    return (
+                      <button
+                        key={item.value}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => {
+                          setActiveTab(item.value);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-xs font-medium transition-smooth ${
+                          selected
+                            ? "bg-primary/10 text-primary font-semibold border border-primary/20"
+                            : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground border border-transparent"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        {badgeCount !== null && (
+                          <span
+                            className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
                               selected
-                                ? "bg-primary/10 text-primary font-semibold border border-primary/20"
-                                : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground border border-transparent"
+                                ? "bg-primary text-primary-foreground"
+                                : "bg-secondary text-muted-foreground"
                             }`}
                           >
-                            <span className="flex items-center gap-2.5 min-w-0">
-                              <Icon className="h-4 w-4 shrink-0" />
-                              <span className="truncate">{item.label}</span>
-                            </span>
-                            {badgeCount !== null && (
-                              <span
-                                className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                                  selected
-                                    ? "bg-primary text-primary-foreground"
-                                    : "bg-secondary text-muted-foreground"
-                                }`}
-                              >
-                                {badgeCount}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+                            {badgeCount}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </aside>
+            ))}
+          </div>
+        </aside>
 
-            {/* MAIN CONTENT PANE */}
+        {/* RIGHT SCROLLING CONTENT AREA */}
+        <div className="flex-1 flex flex-col lg:pl-64 min-w-0">
+          <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 md:py-8 max-w-6xl w-full mx-auto space-y-6">
+            <div>
+              <BackButton />
+              <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
+                      <Shield className="h-3.5 w-3.5" />
+                      IE-Prn · Administration
+                    </div>
+                    <h1 className="mt-1 text-2xl font-bold text-foreground md:text-3xl">
+                      Admin <span className="text-gradient-emerald">Control Panel</span>
+                    </h1>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Manage applications, campus events, community content, and portal settings.
+                    </p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={load} disabled={refreshing} className="bg-white">
+                    <RefreshCw className={`h-4 w-4 mr-1.5 ${refreshing ? "animate-spin" : ""}`} />
+                    Refresh Data
+                  </Button>
+                </div>
+
+                {/* KPI STRIP */}
+                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                  <Stat label="Applications" value={regs.length} icon={ClipboardList} />
+                  <Stat label="Pending Review" value={pendingCount} accent="gold" icon={Clock} />
+                  <Stat label="Approved Members" value={stat("approved")} accent="emerald" icon={CheckCircle2} />
+                  <Stat label="Total Events" value={events.length} icon={CalendarDays} />
+                  <Stat label="₹ Funds" value={totalFunds} accent="gold" icon={IndianRupee} />
+                </div>
+              </div>
+            </div>
+
             <section aria-label="Selected admin section" className="min-w-0 space-y-5">
               {/* SECTION HEADER BAR */}
               <div className="rounded-2xl border border-border bg-white px-5 py-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
@@ -1114,9 +1122,10 @@ const Admin = () => {
                 )}
               </TabsContent>
             </section>
-          </div>
-        </Tabs>
-      </div>
+          </main>
+          <Footer />
+        </div>
+      </Tabs>
 
       <EditApplicationDialog
         open={editOpen}
@@ -1124,7 +1133,7 @@ const Admin = () => {
         reg={editing}
         onSaved={load}
       />
-    </Layout>
+    </div>
   );
 };
 

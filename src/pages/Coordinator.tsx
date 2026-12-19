@@ -1,65 +1,370 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Layout } from "@/components/Layout";
 import { BackButton } from "@/components/BackButton";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
-import { Calendar, MapPin, Users, Mail, Phone } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "@/hooks/use-toast";
+import {
+  Calendar,
+  MapPin,
+  Users,
+  Mail,
+  Phone,
+  CheckCircle2,
+  Circle,
+  Search,
+  Download,
+  UserCheck,
+  Loader2,
+  ExternalLink,
+} from "lucide-react";
 
 const Coordinator = () => {
   const { id } = useParams();
+  const { user } = useAuth();
   const [event, setEvent] = useState<any>(null);
   const [participants, setParticipants] = useState<any[]>([]);
+  const [attendance, setAttendance] = useState<Record<string, boolean>>({});
+  const [loading, setLoading] = useState(true);
+  const [togglingKey, setTogglingKey] = useState<string | null>(null);
+  const [markingAll, setMarkingAll] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const load = async () => {
+    if (!id) return;
+    setLoading(true);
+    const [{ data: ev }, { data: ps }, { data: att }] = await Promise.all([
+      supabase.from("events").select("*").eq("id", id).maybeSingle(),
+      supabase
+        .from("event_participants")
+        .select("*")
+        .eq("event_id", id)
+        .order("created_at", { ascending: false }),
+      supabase.from("attendance").select("*").eq("event_id", id),
+    ]);
+
+    setEvent(ev);
+    setParticipants(ps ?? []);
+    const map: Record<string, boolean> = {};
+    (att ?? []).forEach((a: any) => {
+      if (a.participant_gmail) {
+        map[String(a.participant_gmail).trim().toLowerCase()] = Boolean(a.present);
+      }
+    });
+    setAttendance(map);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    if (!id) return;
-    (async () => {
-      const [{ data: ev }, { data: ps }] = await Promise.all([
-        supabase.from("events").select("*").eq("id", id).maybeSingle(),
-        supabase.from("event_participants").select("*").eq("event_id", id).order("created_at", { ascending: false }),
-      ]);
-      setEvent(ev);
-      setParticipants(ps ?? []);
-    })();
+    void load();
   }, [id]);
+
+  const keyFor = (p: any) => String(p.gmail ?? "").trim().toLowerCase();
+
+  const toggleAttendance = async (p: any) => {
+    if (!event || !user) return;
+    const key = keyFor(p);
+    if (!key) {
+      toast({
+        title: "Missing email",
+        description: "Participant must have an email to record attendance.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const nextPresent = !attendance[key];
+    setTogglingKey(p.id);
+    setAttendance((prev) => ({ ...prev, [key]: nextPresent }));
+
+    const { error } = await supabase.from("attendance").upsert(
+      {
+        event_id: event.id,
+        participant_id: p.id,
+        participant_name: p.full_name,
+        participant_gmail: p.gmail,
+        present: nextPresent,
+        marked_by: user.id,
+      },
+      { onConflict: "event_id,participant_gmail" }
+    );
+
+    setTogglingKey(null);
+    if (error) {
+      setAttendance((prev) => ({ ...prev, [key]: !nextPresent }));
+      toast({ title: "Attendance update failed", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({
+      title: nextPresent ? "Marked Present" : "Marked Absent",
+      description: `${p.full_name} — ${nextPresent ? "eligible for Duty Leave" : "removed from Duty Leave"}`,
+    });
+  };
+
+  const markAllPresent = async (presentValue: boolean) => {
+    if (!event || !user || participants.length === 0) return;
+    setMarkingAll(true);
+    const rows = participants
+      .filter((p) => keyFor(p))
+      .map((p) => ({
+        event_id: event.id,
+        participant_id: p.id,
+        participant_name: p.full_name,
+        participant_gmail: p.gmail,
+        present: presentValue,
+        marked_by: user.id,
+      }));
+
+    const { error } = await supabase
+      .from("attendance")
+      .upsert(rows, { onConflict: "event_id,participant_gmail" });
+
+    setMarkingAll(false);
+    if (error) {
+      toast({ title: "Bulk update failed", description: error.message, variant: "destructive" });
+      return;
+    }
+
+    const nextMap: Record<string, boolean> = {};
+    rows.forEach((r) => {
+      nextMap[String(r.participant_gmail).trim().toLowerCase()] = presentValue;
+    });
+    setAttendance(nextMap);
+    toast({
+      title: presentValue ? "All participants marked Present" : "All participants marked Absent",
+    });
+  };
+
+  const downloadCsv = () => {
+    if (!event || participants.length === 0) return;
+    const esc = (v: any) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const head = ["Name", "Gmail", "Phone", "Semester", "Attendance", "Registered At"];
+    const rows = participants.map((p) => [
+      p.full_name,
+      p.gmail,
+      p.phone,
+      p.semester ?? "",
+      attendance[keyFor(p)] ? "Present" : "Absent",
+      new Date(p.created_at).toLocaleString(),
+    ]);
+    const csv = "\uFEFF" + [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `${event.slug || event.name}-participants.csv`;
+    a.click();
+  };
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return participants;
+    return participants.filter(
+      (p) =>
+        String(p.full_name ?? "").toLowerCase().includes(q) ||
+        String(p.gmail ?? "").toLowerCase().includes(q) ||
+        String(p.phone ?? "").toLowerCase().includes(q) ||
+        String(p.semester ?? "").toLowerCase().includes(q)
+    );
+  }, [participants, search]);
+
+  const presentCount = useMemo(
+    () => participants.filter((p) => attendance[keyFor(p)]).length,
+    [participants, attendance]
+  );
 
   return (
     <Layout>
-      <div className="container py-10 max-w-4xl">
+      <div className="container py-8 md:py-10 max-w-5xl space-y-6">
         <BackButton />
-        {!event ? (
-          <div className="text-center text-muted-foreground py-20">Loading or no access…</div>
+        {loading ? (
+          <div className="rounded-2xl border border-border bg-white p-16 text-center shadow-sm">
+            <Loader2 className="h-7 w-7 text-primary animate-spin mx-auto mb-2" />
+            <p className="text-sm text-muted-foreground">Loading participants and attendance...</p>
+          </div>
+        ) : !event ? (
+          <div className="rounded-2xl border border-border bg-white p-12 text-center text-muted-foreground shadow-sm">
+            Event not found or you do not have coordinator access.
+          </div>
         ) : (
           <>
-            <div className="text-xs uppercase tracking-widest text-gold">Coordinator view</div>
-            <h1 className="mt-1 text-3xl font-bold">{event.name}</h1>
-            <div className="mt-3 flex flex-wrap gap-3 text-sm text-muted-foreground">
-              {event.event_date && <span className="flex items-center gap-1"><Calendar className="h-4 w-4 text-primary" />{new Date(event.event_date).toLocaleDateString()}</span>}
-              {event.venue && <span className="flex items-center gap-1"><MapPin className="h-4 w-4 text-primary" />{event.venue}</span>}
-              <Badge variant="outline" className="capitalize">{event.status}</Badge>
+            {/* HEADER */}
+            <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wider text-gold">
+                    {event.community} · Participants &amp; Attendance
+                  </div>
+                  <h1 className="mt-1 text-2xl md:text-3xl font-bold text-foreground">{event.name}</h1>
+                  <div className="mt-3 flex flex-wrap items-center gap-3 text-xs sm:text-sm text-muted-foreground">
+                    {event.event_date && (
+                      <span className="flex items-center gap-1.5">
+                        <Calendar className="h-4 w-4 text-primary" />
+                        {new Date(event.event_date).toLocaleDateString()}
+                      </span>
+                    )}
+                    {event.venue && (
+                      <span className="flex items-center gap-1.5">
+                        <MapPin className="h-4 w-4 text-primary" />
+                        {event.venue}
+                      </span>
+                    )}
+                    <Badge variant="outline" className="capitalize bg-white">
+                      {event.status}
+                    </Badge>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button asChild size="sm" variant="outline" className="bg-white">
+                    <Link to={`/events/${event.slug ?? event.id}`}>
+                      <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
+                      Event Page
+                    </Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline" className="bg-white">
+                    <Link to="/dashboard">Go to Duty Leave</Link>
+                  </Button>
+                </div>
+              </div>
+
+              <div className="mt-5 pt-4 border-t border-border/70 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline" className="bg-secondary/40 text-xs font-semibold">
+                    <Users className="h-3.5 w-3.5 mr-1 text-primary" />
+                    {participants.length} Registered
+                  </Badge>
+                  <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50 text-xs font-semibold">
+                    <UserCheck className="h-3.5 w-3.5 mr-1" />
+                    {presentCount} Marked Present (Eligible for Duty Leave)
+                  </Badge>
+                </div>
+              </div>
             </div>
 
-            <div className="mt-8 rounded-2xl border border-border bg-white shadow-sm p-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold flex items-center gap-2"><Users className="h-5 w-5 text-primary" /> Participants</h2>
-                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{participants.length} total</span>
+            {/* PARTICIPANTS & ATTENDANCE TABLE */}
+            <div className="rounded-2xl border border-border bg-white shadow-sm overflow-hidden">
+              <div className="p-4 sm:p-5 border-b border-border flex flex-wrap items-center justify-between gap-3 bg-secondary/30">
+                <div className="relative flex-1 min-w-[210px] max-w-sm">
+                  <Search className="h-4 w-4 absolute left-3 top-2.5 text-muted-foreground" />
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search name, email, phone, sem..."
+                    className="h-9 pl-9 bg-white text-xs"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={markingAll || participants.length === 0}
+                    onClick={() => void markAllPresent(true)}
+                    className="h-9 bg-white text-xs font-semibold border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                  >
+                    {markingAll ? (
+                      <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+                    )}
+                    Mark All Present
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={participants.length === 0}
+                    onClick={downloadCsv}
+                    className="h-9 bg-white text-xs font-semibold"
+                  >
+                    <Download className="h-3.5 w-3.5 mr-1.5" />
+                    Export CSV
+                  </Button>
+                </div>
               </div>
-              <div className="mt-4 grid gap-3">
-                {participants.map((p) => (
-                  <div key={p.id} className="rounded-xl border border-border bg-secondary/20 p-4 hover:border-primary/40 transition-smooth">
-                    <div className="flex items-start justify-between flex-wrap gap-2">
-                      <div>
-                        <div className="font-medium">{p.full_name}</div>
-                        <div className="text-xs text-muted-foreground mt-0.5">Semester {p.semester}</div>
-                      </div>
-                      <div className="text-xs text-muted-foreground space-y-1 text-right">
-                        <div className="flex items-center justify-end gap-1"><Mail className="h-3 w-3" />{p.gmail}</div>
-                        <div className="flex items-center justify-end gap-1"><Phone className="h-3 w-3" />{p.phone}</div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-                {participants.length === 0 && <div className="text-center text-muted-foreground py-8">No participants yet.</div>}
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                  <thead>
+                    <tr className="border-b border-border bg-secondary/40 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                      <th className="py-3 px-4 w-12 text-center">#</th>
+                      <th className="py-3 px-4">Participant</th>
+                      <th className="py-3 px-4">Contact</th>
+                      <th className="py-3 px-4">Semester</th>
+                      <th className="py-3 px-4 text-right">Attendance</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {filtered.map((p, idx) => {
+                      const isPresent = Boolean(attendance[keyFor(p)]);
+                      const busy = togglingKey === p.id;
+                      return (
+                        <tr key={p.id} className="hover:bg-secondary/20 transition-smooth">
+                          <td className="py-3 px-4 text-center text-xs font-semibold text-muted-foreground">
+                            {idx + 1}
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-foreground">{p.full_name}</div>
+                            <div className="text-[11px] text-muted-foreground">
+                              Registered {new Date(p.created_at).toLocaleDateString()}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-xs text-muted-foreground space-y-0.5">
+                            <div className="flex items-center gap-1.5">
+                              <Mail className="h-3 w-3 text-primary shrink-0" />
+                              <span>{p.gmail}</span>
+                            </div>
+                            {p.phone && (
+                              <div className="flex items-center gap-1.5">
+                                <Phone className="h-3 w-3 text-primary shrink-0" />
+                                <span>{p.phone}</span>
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-xs text-foreground">
+                            {p.semester || "—"}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={busy}
+                              variant={isPresent ? "default" : "outline"}
+                              onClick={() => void toggleAttendance(p)}
+                              className={`h-8 px-3 text-xs font-semibold ${
+                                isPresent
+                                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                  : "bg-white text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              {busy ? (
+                                <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                              ) : isPresent ? (
+                                <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+                              ) : (
+                                <Circle className="h-3.5 w-3.5 mr-1.5" />
+                              )}
+                              {isPresent ? "Present" : "Mark Present"}
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {filtered.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
+                          {participants.length === 0
+                            ? "No participants registered yet."
+                            : "No matching participants found."}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
           </>
