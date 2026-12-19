@@ -21,6 +21,7 @@ import {
   UserCheck,
   Loader2,
   ExternalLink,
+  Trash2,
 } from "lucide-react";
 
 const Coordinator = () => {
@@ -31,6 +32,7 @@ const Coordinator = () => {
   const [attendance, setAttendance] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [togglingKey, setTogglingKey] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -64,6 +66,48 @@ const Coordinator = () => {
   }, [id]);
 
   const keyFor = (p: any) => String(p.gmail ?? "").trim().toLowerCase();
+  const metaFor = (p: any) => {
+    const a = p?.answers && typeof p.answers === "object" ? p.answers : {};
+    return {
+      department: String(a.department ?? a.dept ?? "").trim(),
+      division: String(a.division ?? a.div ?? "").trim(),
+      rollNo: String(a.roll_no ?? a.rollNo ?? "").trim(),
+    };
+  };
+
+  const deleteParticipant = async (p: any) => {
+    if (!event) return;
+    if (!confirm(`Delete participant "${p.full_name}" (${p.gmail || "no email"}) from this event?`)) {
+      return;
+    }
+    setDeletingId(p.id);
+    const { data: deleted, error } = await supabase
+      .from("event_participants")
+      .delete()
+      .eq("id", p.id)
+      .select("id");
+    setDeletingId(null);
+    if (error || !deleted || deleted.length === 0) {
+      toast({
+        title: "Could not delete participant",
+        description:
+          error?.message ||
+          "Delete permission denied (admin access required) or participant already removed.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setParticipants((prev) => prev.filter((row) => row.id !== p.id));
+    const k = keyFor(p);
+    if (k) {
+      setAttendance((prev) => {
+        const next = { ...prev };
+        delete next[k];
+        return next;
+      });
+    }
+    toast({ title: "Participant deleted", description: `${p.full_name} removed.` });
+  };
 
   const toggleAttendance = async (p: any) => {
     if (!event || !user) return;
@@ -142,15 +186,21 @@ const Coordinator = () => {
   const downloadCsv = () => {
     if (!event || participants.length === 0) return;
     const esc = (v: any) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const head = ["Name", "Gmail", "Phone", "Semester", "Attendance", "Registered At"];
-    const rows = participants.map((p) => [
-      p.full_name,
-      p.gmail,
-      p.phone,
-      p.semester ?? "",
-      attendance[keyFor(p)] ? "Present" : "Absent",
-      new Date(p.created_at).toLocaleString(),
-    ]);
+    const head = ["Name", "Gmail", "Phone", "Semester", "Department", "Division", "Roll No", "Attendance", "Registered At"];
+    const rows = participants.map((p) => {
+      const m = metaFor(p);
+      return [
+        p.full_name,
+        p.gmail,
+        p.phone,
+        p.semester ?? "",
+        m.department,
+        m.division,
+        m.rollNo,
+        attendance[keyFor(p)] ? "Present" : "Absent",
+        new Date(p.created_at).toLocaleString(),
+      ];
+    });
     const csv = "\uFEFF" + [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -161,13 +211,18 @@ const Coordinator = () => {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return participants;
-    return participants.filter(
-      (p) =>
+    return participants.filter((p) => {
+      const m = metaFor(p);
+      return (
         String(p.full_name ?? "").toLowerCase().includes(q) ||
         String(p.gmail ?? "").toLowerCase().includes(q) ||
         String(p.phone ?? "").toLowerCase().includes(q) ||
-        String(p.semester ?? "").toLowerCase().includes(q)
-    );
+        String(p.semester ?? "").toLowerCase().includes(q) ||
+        m.department.toLowerCase().includes(q) ||
+        m.division.toLowerCase().includes(q) ||
+        m.rollNo.toLowerCase().includes(q)
+      );
+    });
   }, [participants, search]);
 
   const presentCount = useMemo(
@@ -294,14 +349,17 @@ const Coordinator = () => {
                       <th className="py-3 px-4 w-12 text-center">#</th>
                       <th className="py-3 px-4">Participant</th>
                       <th className="py-3 px-4">Contact</th>
-                      <th className="py-3 px-4">Semester</th>
-                      <th className="py-3 px-4 text-right">Attendance</th>
+                      <th className="py-3 px-4">Class / Roll</th>
+                      <th className="py-3 px-4 text-right">Attendance / Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/60">
                     {filtered.map((p, idx) => {
                       const isPresent = Boolean(attendance[keyFor(p)]);
                       const busy = togglingKey === p.id;
+                      const deleting = deletingId === p.id;
+                      const m = metaFor(p);
+                      const classParts = [p.semester, m.department, m.division].filter(Boolean).join(" · ");
                       return (
                         <tr key={p.id} className="hover:bg-secondary/20 transition-smooth">
                           <td className="py-3 px-4 text-center text-xs font-semibold text-muted-foreground">
@@ -326,30 +384,50 @@ const Coordinator = () => {
                             )}
                           </td>
                           <td className="py-3 px-4 text-xs text-foreground">
-                            {p.semester || "—"}
+                            <div>{classParts || "—"}</div>
+                            {m.rollNo && (
+                              <div className="text-[11px] text-muted-foreground">Roll: {m.rollNo}</div>
+                            )}
                           </td>
                           <td className="py-3 px-4 text-right">
-                            <Button
-                              type="button"
-                              size="sm"
-                              disabled={busy}
-                              variant={isPresent ? "default" : "outline"}
-                              onClick={() => void toggleAttendance(p)}
-                              className={`h-8 px-3 text-xs font-semibold ${
-                                isPresent
-                                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                                  : "bg-white text-muted-foreground hover:text-foreground"
-                              }`}
-                            >
-                              {busy ? (
-                                <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-                              ) : isPresent ? (
-                                <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
-                              ) : (
-                                <Circle className="h-3.5 w-3.5 mr-1.5" />
-                              )}
-                              {isPresent ? "Present" : "Mark Present"}
-                            </Button>
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={busy || deleting}
+                                variant={isPresent ? "default" : "outline"}
+                                onClick={() => void toggleAttendance(p)}
+                                className={`h-8 px-3 text-xs font-semibold ${
+                                  isPresent
+                                    ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                    : "bg-white text-muted-foreground hover:text-foreground"
+                                }`}
+                              >
+                                {busy ? (
+                                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                                ) : isPresent ? (
+                                  <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+                                ) : (
+                                  <Circle className="h-3.5 w-3.5 mr-1.5" />
+                                )}
+                                {isPresent ? "Present" : "Mark Present"}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={deleting || busy}
+                                onClick={() => void deleteParticipant(p)}
+                                title={`Delete ${p.full_name}`}
+                                className="h-8 px-2.5 bg-white text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                {deleting ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                )}
+                              </Button>
+                            </div>
                           </td>
                         </tr>
                       );

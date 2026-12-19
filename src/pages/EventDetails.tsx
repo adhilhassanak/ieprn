@@ -5,6 +5,9 @@ import { Layout } from "@/components/Layout";
 import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Calendar, MapPin, Clock, Users, CheckCircle2, Instagram, Linkedin, Facebook, FileText, UserCircle2, MessageCircle, Mail, Phone } from "lucide-react";
@@ -12,6 +15,11 @@ import { COMMUNITY_LIST } from "@/lib/communities";
 import { isEventRegistrationOpen } from "@/lib/eventRegistration";
 import { QuestionFields, validateAnswers, type Question } from "@/components/events/RegistrationQuestions";
 import { filterUserQuestions } from "@/lib/eventMeta";
+
+const STD_DEPARTMENTS = ["CSE", "EC", "ECS", "AI", "ME", "EEE", "Other"] as const;
+const STD_SEMESTERS = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"] as const;
+const REDUNDANT_QUESTION_RE =
+  /^(full\s*name|name|gmail(\s*id)?|e-?mail(\s*id|\s*address)?|phone(\s*number)?|mobile(\s*number)?|contact(\s*number)?|semester|sem|department|dept|branch|division|div|roll\s*no\.?|roll\s*number)$/i;
 
 // UUID v4 pattern (case-insensitive)
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,6 +30,14 @@ const EventDetails = () => {
   const [event, setEvent] = useState<any>(null);
   const [participantCount, setParticipantCount] = useState(0);
   const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [regName, setRegName] = useState("");
+  const [regGmail, setRegGmail] = useState("");
+  const [regPhone, setRegPhone] = useState("");
+  const [regSemester, setRegSemester] = useState("");
+  const [regDepartment, setRegDepartment] = useState("");
+  const [regOtherDepartment, setRegOtherDepartment] = useState("");
+  const [regDivision, setRegDivision] = useState("");
+  const [regRollNo, setRegRollNo] = useState("");
   const [dbContacts, setDbContacts] = useState<{ name: string; gmail: string | null; phone: string | null }[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -59,7 +75,12 @@ const EventDetails = () => {
 
       // check existing registration by current user's email (if logged in)
       const { data: auth } = await supabase.auth.getUser();
-      const email = auth?.user?.email;
+      const authUser = auth?.user;
+      if (authUser) {
+        setRegName((prev) => prev || String(authUser.user_metadata?.full_name ?? authUser.user_metadata?.name ?? "").trim());
+        setRegGmail((prev) => prev || String(authUser.email ?? "").trim());
+      }
+      const email = authUser?.email;
       if (email) {
         const { data: existing } = await supabase
           .from("event_participants")
@@ -83,13 +104,40 @@ const EventDetails = () => {
   if (!event) return <Layout><div className="container py-20 text-center text-muted-foreground">Loading…</div></Layout>;
 
   const community = COMMUNITY_LIST.find((c) => c.short === event.community);
-  const questions: Question[] = filterUserQuestions<Question>(event.registration_questions);
+  const allUserQuestions: Question[] = filterUserQuestions<Question>(event.registration_questions);
+  const extraQuestions = allUserQuestions.filter((q) => !REDUNDANT_QUESTION_RE.test(q.label.trim()));
   const canRegister = isEventRegistrationOpen(event);
 
   const register = async (e: FormEvent) => {
     e.preventDefault();
-    const qErr = validateAnswers(questions, answers);
+    const cleanName = regName.trim();
+    const cleanGmail = regGmail.trim();
+    const cleanPhone = regPhone.trim();
+    const cleanSem = regSemester.trim();
+    const resolvedDept =
+      regDepartment === "Other" ? regOtherDepartment.trim() : regDepartment.trim();
+    const cleanDiv = regDivision.trim();
+    const cleanRoll = regRollNo.trim();
+
+    if (!cleanName) {
+      return toast({ title: "Name required", description: "Please enter your full name.", variant: "destructive" });
+    }
+    if (!cleanGmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanGmail)) {
+      return toast({ title: "Valid Gmail ID required", description: "Please enter a valid email address.", variant: "destructive" });
+    }
+    if (!cleanPhone || cleanPhone.replace(/\D/g, "").length < 10) {
+      return toast({ title: "Phone number required", description: "Please enter a valid 10-digit phone number.", variant: "destructive" });
+    }
+    if (!cleanSem) {
+      return toast({ title: "Semester required", description: "Please select your semester.", variant: "destructive" });
+    }
+    if (!resolvedDept) {
+      return toast({ title: "Department required", description: "Please select or enter your department.", variant: "destructive" });
+    }
+
+    const qErr = validateAnswers(extraQuestions, answers);
     if (qErr) return toast({ title: "Check inputs", description: qErr, variant: "destructive" });
+
     setLoading(true);
     const { data: currentEvent, error: statusError } = await supabase.from("events")
       .select("status, registration_open").eq("id", event.id).maybeSingle();
@@ -103,29 +151,24 @@ const EventDetails = () => {
       return toast({ title: "Registration is closed for this event.", variant: "destructive" });
     }
     const { data: { user } } = await supabase.auth.getUser();
-    const answerFor = (labels: RegExp) => {
-      const question = questions.find((q) => labels.test(q.label.trim()));
-      const value = question ? answers[question.id] : undefined;
-      return typeof value === "string" ? value.trim() : "";
+    const mergedAnswers: Record<string, any> = {
+      ...answers,
+      department: resolvedDept,
+      ...(cleanDiv && cleanDiv !== "none" ? { division: cleanDiv } : {}),
+      ...(cleanRoll ? { roll_no: cleanRoll } : {}),
     };
-    const fullName = answerFor(/^(full\s*name|name)$/i)
-      || String(user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? "").trim()
-      || user?.email?.split("@")[0]
-      || "Participant";
-    const gmail = answerFor(/^(gmail|e-?mail|email\s*address)$/i) || user?.email || "";
-    const phone = answerFor(/^(phone|mobile|phone\s*number|mobile\s*number|contact\s*number)$/i);
-    const semester = answerFor(/^(semester|sem)$/i);
     const { error } = await supabase.from("event_participants").insert({
       event_id: event.id,
       user_id: user?.id ?? null,
-      full_name: fullName,
-      gmail,
-      phone,
-      semester: semester || null,
-      answers,
+      full_name: cleanName,
+      gmail: cleanGmail,
+      phone: cleanPhone,
+      semester: cleanSem,
+      answers: mergedAnswers,
     } as any);
     setLoading(false);
     if (error) return toast({ title: "Registration failed", description: error.message, variant: "destructive" });
+    setParticipantCount((c) => c + 1);
     setSubmitted(true);
   };
 
@@ -268,7 +311,108 @@ const EventDetails = () => {
             </div>
           ) : (
             <form onSubmit={register} className="mt-4 grid gap-4 md:grid-cols-2">
-              <QuestionFields questions={questions} answers={answers} onChange={setAnswers} />
+              <div className="space-y-1.5">
+                <Label htmlFor="reg-name">Name <span className="text-destructive">*</span></Label>
+                <Input
+                  id="reg-name"
+                  required
+                  value={regName}
+                  onChange={(e) => setRegName(e.target.value)}
+                  placeholder="Enter your full name"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="reg-gmail">Gmail ID <span className="text-destructive">*</span></Label>
+                <Input
+                  id="reg-gmail"
+                  type="email"
+                  required
+                  value={regGmail}
+                  onChange={(e) => setRegGmail(e.target.value)}
+                  placeholder="yourname@gmail.com"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="reg-phone">Phone Number <span className="text-destructive">*</span></Label>
+                <Input
+                  id="reg-phone"
+                  type="tel"
+                  inputMode="numeric"
+                  required
+                  value={regPhone}
+                  onChange={(e) => setRegPhone(e.target.value)}
+                  placeholder="10-digit mobile number"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Semester <span className="text-destructive">*</span></Label>
+                <Select value={regSemester} onValueChange={setRegSemester}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select semester" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STD_SEMESTERS.map((s) => (
+                      <SelectItem key={s} value={s}>{s}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Department <span className="text-destructive">*</span></Label>
+                <Select value={regDepartment} onValueChange={setRegDepartment}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STD_DEPARTMENTS.map((d) => (
+                      <SelectItem key={d} value={d}>{d}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {regDepartment === "Other" ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="reg-other-dept">Specify Department <span className="text-destructive">*</span></Label>
+                  <Input
+                    id="reg-other-dept"
+                    required
+                    value={regOtherDepartment}
+                    onChange={(e) => setRegOtherDepartment(e.target.value)}
+                    placeholder="Enter your department name"
+                  />
+                </div>
+              ) : null}
+
+              <div className="space-y-1.5">
+                <Label>Division <span className="text-xs font-normal text-muted-foreground">(Optional)</span></Label>
+                <Select value={regDivision || "none"} onValueChange={(v) => setRegDivision(v === "none" ? "" : v)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Optional (A / B)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None / Not Applicable</SelectItem>
+                    <SelectItem value="A">Division A</SelectItem>
+                    <SelectItem value="B">Division B</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="reg-roll">Roll Number <span className="text-xs font-normal text-muted-foreground">(Optional)</span></Label>
+                <Input
+                  id="reg-roll"
+                  value={regRollNo}
+                  onChange={(e) => setRegRollNo(e.target.value)}
+                  placeholder="Optional roll number"
+                />
+              </div>
+
+              <QuestionFields questions={extraQuestions} answers={answers} onChange={setAnswers} />
               <Button type="submit" disabled={loading} className="md:col-span-2 bg-gradient-emerald text-primary-foreground shadow-glow-emerald">
                 {loading ? "Submitting…" : "Register for event"}
               </Button>

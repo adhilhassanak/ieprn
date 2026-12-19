@@ -45,7 +45,9 @@ import {
   generateAttendeeCertificate,
   generateBatchCertificatesPdf,
   type CertificateAttendee,
+  type CertificateKind,
   type CertificatePresetKey,
+  type CertificateRecipientCategory,
   type CertificateSignatureSlot,
   type CertificateThemeConfig,
 } from "@/lib/certificateGenerator";
@@ -162,6 +164,7 @@ export const CertificatePanel = ({
 
   const [loading, setLoading] = useState(false);
   const [sourceMode, setSourceMode] = useState<"present" | "all">("present");
+  const [categoryFilter, setCategoryFilter] = useState<"all" | CertificateRecipientCategory>("all");
   const [totalRegistered, setTotalRegistered] = useState(0);
   const [presentCount, setPresentCount] = useState(0);
   const [attendees, setAttendees] = useState<CertificateAttendee[]>([]);
@@ -180,6 +183,9 @@ export const CertificatePanel = ({
   const [showAddForm, setShowAddForm] = useState(false);
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
+  const [newCategory, setNewCategory] = useState<CertificateRecipientCategory>("participant");
+  const [newCertificateType, setNewCertificateType] = useState<CertificateKind>("participation");
+  const [newWinnerPosition, setNewWinnerPosition] = useState("1st Place");
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
@@ -381,6 +387,37 @@ export const CertificatePanel = ({
 
   const includedAttendees = useMemo(() => attendees.filter((a) => a.included), [attendees]);
   const removedAttendees = useMemo(() => attendees.filter((a) => !a.included), [attendees]);
+  const visibleIncludedAttendees = useMemo(
+    () =>
+      categoryFilter === "all"
+        ? includedAttendees
+        : includedAttendees.filter((a) => (a.category ?? "participant") === categoryFilter),
+    [includedAttendees, categoryFilter]
+  );
+
+  const categoryCounts = useMemo(() => {
+    const counts = { participant: 0, volunteer: 0, winner: 0 };
+    includedAttendees.forEach((a) => {
+      const cat = a.category ?? "participant";
+      counts[cat] += 1;
+    });
+    return counts;
+  }, [includedAttendees]);
+
+  const updateAttendeeCategory = (id: string, nextCat: CertificateRecipientCategory) => {
+    setAttendees((prev) =>
+      prev.map((x) => {
+        if (x.id !== id) return x;
+        const defaultKind: CertificateKind = nextCat === "participant" ? "participation" : "appreciation";
+        return {
+          ...x,
+          category: nextCat,
+          certificateType: defaultKind,
+          winnerPosition: nextCat === "winner" ? x.winnerPosition || "1st Place" : x.winnerPosition,
+        };
+      })
+    );
+  };
 
   const triggerDownload = (blobOrUrl: Blob | string, filename: string) => {
     const url = typeof blobOrUrl === "string" ? blobOrUrl : URL.createObjectURL(blobOrUrl);
@@ -455,8 +492,8 @@ export const CertificatePanel = ({
   };
 
   const handleBatchPdf = async () => {
-    if (!selectedEvent || includedAttendees.length === 0) return;
-    setBatchProgress(`Preparing 1 / ${includedAttendees.length}...`);
+    if (!selectedEvent || visibleIncludedAttendees.length === 0) return;
+    setBatchProgress(`Preparing 1 / ${visibleIncludedAttendees.length}...`);
     setAlert(null);
     try {
       const blob = await generateBatchCertificatesPdf(
@@ -471,14 +508,15 @@ export const CertificatePanel = ({
           crestLogoUrl,
           communityLogoUrl: effectiveCommunityLogo,
         },
-        includedAttendees,
+        visibleIncludedAttendees,
         (cur, tot, name) => setBatchProgress(`Generating ${cur} / ${tot} (${name})...`)
       );
       const safeName = (selectedEvent.name || "Event").replace(/[<>:"/\\|?*]+/g, "").replace(/\s+/g, "_");
-      triggerDownload(blob, `${safeName}_Certificates_${includedAttendees.length}.pdf`);
+      const groupLabel = categoryFilter === "all" ? "All" : `${categoryFilter.charAt(0).toUpperCase()}${categoryFilter.slice(1)}s`;
+      triggerDownload(blob, `${safeName}_${groupLabel}_Certificates_${visibleIncludedAttendees.length}.pdf`);
       setAlert({
         type: "success",
-        text: `Exported batch PDF with ${includedAttendees.length} A4 landscape certificates.`,
+        text: `Exported batch PDF with ${visibleIncludedAttendees.length} A4 landscape certificate${visibleIncludedAttendees.length === 1 ? "" : "s"}.`,
       });
     } catch (err: any) {
       setAlert({ type: "error", text: err?.message || "Batch export failed." });
@@ -499,12 +537,18 @@ export const CertificatePanel = ({
         fullName: clean,
         email: newEmail.trim(),
         certificateId: buildCertificateId(id, prev.length),
+        category: newCategory,
+        certificateType: newCertificateType,
+        winnerPosition: newCategory === "winner" ? newWinnerPosition.trim() || "1st Place" : "",
         included: true,
       },
     ]);
     setNewName("");
     setNewEmail("");
-    setAlert({ type: "success", text: `Added ${clean} to the certificate list.` });
+    setAlert({
+      type: "success",
+      text: `Added ${clean} (${newCategory} · ${newCertificateType}).`,
+    });
   };
 
   const handleReset = () => {
@@ -682,89 +726,158 @@ export const CertificatePanel = ({
           </div>
         )}
 
-        {/* SOURCE MODE + BATCH EXPORT BAR */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/25 px-4 py-2.5">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-semibold text-foreground">Recipients:</span>
-            <div className="inline-flex rounded-lg border border-border bg-white p-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setSourceMode("present");
-                  void loadAttendees(selectedEvent, "present", false);
-                }}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-smooth ${
-                  sourceMode === "present"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Present Only ({presentCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSourceMode("all");
-                  void loadAttendees(selectedEvent, "all", false);
-                }}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-smooth ${
-                  sourceMode === "all"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                All Registered ({totalRegistered})
-              </button>
+        {/* SOURCE MODE + CATEGORY FILTER + BATCH EXPORT BAR */}
+        <div className="rounded-xl border border-border bg-secondary/25 px-4 py-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-semibold text-foreground">Source:</span>
+              <div className="inline-flex rounded-lg border border-border bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSourceMode("present");
+                    void loadAttendees(selectedEvent, "present", false);
+                  }}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-smooth ${
+                    sourceMode === "present"
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Present Only ({presentCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSourceMode("all");
+                    void loadAttendees(selectedEvent, "all", false);
+                  }}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-smooth ${
+                    sourceMode === "all"
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  All Registered ({totalRegistered})
+                </button>
+              </div>
+              <Badge variant="outline" className="bg-white text-[11px] font-semibold">
+                {visibleIncludedAttendees.length} Showing
+              </Badge>
             </div>
-            <Badge variant="outline" className="bg-white text-[11px] font-semibold">
-              {includedAttendees.length} Selected
-            </Badge>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!selectedEvent}
+                onClick={() => setShowAddForm((p) => !p)}
+                className="h-8 bg-white text-xs font-semibold"
+              >
+                {showAddForm ? <X className="h-3.5 w-3.5 mr-1" /> : <UserPlus className="h-3.5 w-3.5 mr-1" />}
+                Add Recipient
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={visibleIncludedAttendees.length === 0 || Boolean(busyId)}
+                onClick={() =>
+                  visibleIncludedAttendees[0] && void handlePreviewAttendee(visibleIncludedAttendees[0])
+                }
+                className="h-8 bg-white text-xs font-semibold"
+              >
+                <Eye className="h-3.5 w-3.5 mr-1.5" />
+                Preview Sample
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                disabled={visibleIncludedAttendees.length === 0 || Boolean(batchProgress)}
+                onClick={handleBatchPdf}
+                className="h-8 bg-gradient-emerald text-primary-foreground shadow-sm text-xs font-semibold"
+              >
+                {batchProgress ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                    {batchProgress}
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-3.5 w-3.5 mr-1.5" />
+                    Download{" "}
+                    {categoryFilter === "all"
+                      ? "Batch PDF"
+                      : `${categoryFilter.charAt(0).toUpperCase()}${categoryFilter.slice(1)}s PDF`}{" "}
+                    ({visibleIncludedAttendees.length})
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!selectedEvent}
-              onClick={() => setShowAddForm((p) => !p)}
-              className="h-8 bg-white text-xs font-semibold"
-            >
-              {showAddForm ? <X className="h-3.5 w-3.5 mr-1" /> : <UserPlus className="h-3.5 w-3.5 mr-1" />}
-              Add Recipient
-            </Button>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/60 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-semibold text-foreground mr-1">Group:</span>
+              {(
+                [
+                  { id: "all", label: `All (${includedAttendees.length})` },
+                  { id: "participant", label: `Participants (${categoryCounts.participant})` },
+                  { id: "volunteer", label: `Volunteers (${categoryCounts.volunteer})` },
+                  { id: "winner", label: `Winners (${categoryCounts.winner})` },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(tab.id)}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold border transition-smooth ${
+                    categoryFilter === tab.id
+                      ? "bg-slate-900 text-white border-slate-900"
+                      : "bg-white text-muted-foreground border-border hover:text-foreground"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
 
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={includedAttendees.length === 0 || Boolean(busyId)}
-              onClick={() => includedAttendees[0] && void handlePreviewAttendee(includedAttendees[0])}
-              className="h-8 bg-white text-xs font-semibold"
-            >
-              <Eye className="h-3.5 w-3.5 mr-1.5" />
-              Preview Sample
-            </Button>
-
-            <Button
-              type="button"
-              size="sm"
-              disabled={includedAttendees.length === 0 || Boolean(batchProgress)}
-              onClick={handleBatchPdf}
-              className="h-8 bg-gradient-emerald text-primary-foreground shadow-sm text-xs font-semibold"
-            >
-              {batchProgress ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-                  {batchProgress}
-                </>
-              ) : (
-                <>
-                  <Download className="h-3.5 w-3.5 mr-1.5" />
-                  Download Batch PDF ({includedAttendees.length})
-                </>
-              )}
-            </Button>
+            {visibleIncludedAttendees.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] text-muted-foreground">Set shown to:</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const visibleIds = new Set(visibleIncludedAttendees.map((v) => v.id));
+                    setAttendees((prev) =>
+                      prev.map((x) =>
+                        visibleIds.has(x.id) ? { ...x, certificateType: "participation" } : x
+                      )
+                    );
+                  }}
+                  className="rounded-md border border-border bg-white px-2 py-0.5 text-[11px] font-semibold text-foreground hover:border-primary/40 hover:text-primary"
+                >
+                  Participation
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const visibleIds = new Set(visibleIncludedAttendees.map((v) => v.id));
+                    setAttendees((prev) =>
+                      prev.map((x) =>
+                        visibleIds.has(x.id) ? { ...x, certificateType: "appreciation" } : x
+                      )
+                    );
+                  }}
+                  className="rounded-md border border-border bg-white px-2 py-0.5 text-[11px] font-semibold text-amber-800 hover:border-amber-400"
+                >
+                  Appreciation
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1046,33 +1159,79 @@ export const CertificatePanel = ({
             </button>
           </div>
           <form onSubmit={handleAddManual} className="grid gap-3 sm:grid-cols-12 items-end">
-            <div className="sm:col-span-5 space-y-1">
+            <div className="sm:col-span-3 space-y-1">
               <label className="text-[11px] font-semibold text-foreground">Recipient Name *</label>
               <Input
                 required
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                placeholder="Full name as printed on certificate"
+                placeholder="Full name on certificate"
                 className="h-9 text-xs bg-white"
               />
             </div>
-            <div className="sm:col-span-5 space-y-1">
+            <div className="sm:col-span-2 space-y-1">
               <label className="text-[11px] font-semibold text-foreground">Email (optional)</label>
               <Input
                 type="email"
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
-                placeholder="recipient@example.com"
+                placeholder="name@gmail.com"
                 className="h-9 text-xs bg-white"
               />
             </div>
-            <div className="sm:col-span-2">
+            <div className="sm:col-span-2 space-y-1">
+              <label className="text-[11px] font-semibold text-foreground">Category</label>
+              <select
+                value={newCategory}
+                onChange={(e) => {
+                  const cat = e.target.value as CertificateRecipientCategory;
+                  setNewCategory(cat);
+                  setNewCertificateType(cat === "participant" ? "participation" : "appreciation");
+                }}
+                className="h-9 w-full rounded-md border border-border bg-white px-2.5 text-xs font-semibold text-foreground"
+              >
+                <option value="participant">Participant</option>
+                <option value="volunteer">Volunteer</option>
+                <option value="winner">Winner</option>
+              </select>
+            </div>
+            <div className="sm:col-span-2 space-y-1">
+              <label className="text-[11px] font-semibold text-foreground">Certificate Type</label>
+              <select
+                value={newCertificateType}
+                onChange={(e) => setNewCertificateType(e.target.value as CertificateKind)}
+                className="h-9 w-full rounded-md border border-border bg-white px-2.5 text-xs font-semibold text-foreground"
+              >
+                <option value="participation">Participation</option>
+                <option value="appreciation">Appreciation</option>
+              </select>
+            </div>
+            {newCategory === "winner" && (
+              <div className="sm:col-span-2 space-y-1">
+                <label className="text-[11px] font-semibold text-foreground">Winner Position</label>
+                <Input
+                  value={newWinnerPosition}
+                  onChange={(e) => setNewWinnerPosition(e.target.value)}
+                  placeholder="1st Place / Winner"
+                  list="winner-position-presets"
+                  className="h-9 text-xs bg-white font-semibold"
+                />
+              </div>
+            )}
+            <div className={newCategory === "winner" ? "sm:col-span-1" : "sm:col-span-3"}>
               <Button type="submit" size="sm" className="w-full h-9 bg-gradient-emerald text-primary-foreground text-xs font-semibold">
                 <Plus className="h-3.5 w-3.5 mr-1" />
                 Add
               </Button>
             </div>
           </form>
+          <datalist id="winner-position-presets">
+            <option value="1st Place" />
+            <option value="2nd Place" />
+            <option value="3rd Place" />
+            <option value="Best Innovation" />
+            <option value="Best Performer" />
+          </datalist>
         </div>
       )}
 
@@ -1125,12 +1284,13 @@ export const CertificatePanel = ({
         </div>
       ) : (
         <div className="rounded-2xl border border-border bg-white shadow-sm overflow-hidden">
-          <div className="px-4 py-3 bg-secondary/50 border-b border-border flex items-center justify-between">
+          <div className="px-4 py-3 bg-secondary/50 border-b border-border flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-bold text-foreground">
-              Recipients ({includedAttendees.length})
+              Recipients ({visibleIncludedAttendees.length}
+              {categoryFilter !== "all" ? ` ${categoryFilter}s` : ""})
             </span>
             <span className="text-xs text-muted-foreground">
-              Edit recipient names or IDs inline before exporting PDF or PNG.
+              Assign Participant / Volunteer / Winner, choose Participation or Appreciation, and mark Winner Position.
             </span>
           </div>
           <div className="overflow-x-auto">
@@ -1138,15 +1298,20 @@ export const CertificatePanel = ({
               <thead>
                 <tr className="border-b border-border bg-white text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                   <th className="py-2.5 px-3 w-10 text-center">Sl.</th>
-                  <th className="py-2.5 px-3 min-w-[200px]">Recipient Name</th>
-                  <th className="py-2.5 px-3 min-w-[180px]">Email</th>
-                  <th className="py-2.5 px-3 min-w-[170px]">Certificate ID</th>
+                  <th className="py-2.5 px-3 min-w-[175px]">Recipient Name</th>
+                  <th className="py-2.5 px-3 min-w-[125px]">Role</th>
+                  <th className="py-2.5 px-3 min-w-[135px]">Certificate Type</th>
+                  <th className="py-2.5 px-3 min-w-[135px]">Winner Position</th>
+                  <th className="py-2.5 px-3 min-w-[155px]">Certificate ID</th>
                   <th className="py-2.5 px-3 text-right">Export / Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                {includedAttendees.map((a, idx) => {
+                {visibleIncludedAttendees.map((a, idx) => {
                   const isBusy = busyId === a.id;
+                  const role = a.category ?? "participant";
+                  const certKind =
+                    a.certificateType ?? (role === "participant" ? "participation" : "appreciation");
                   return (
                     <tr key={a.id} className="hover:bg-secondary/20 transition-smooth">
                       <td className="py-2 px-3 text-center font-semibold text-muted-foreground">
@@ -1162,9 +1327,65 @@ export const CertificatePanel = ({
                           }
                           className="h-8 text-xs font-semibold bg-white"
                         />
+                        <div className="mt-0.5 text-[10px] text-muted-foreground truncate max-w-[185px]">
+                          {a.email || "Manual entry"}
+                        </div>
                       </td>
-                      <td className="py-2 px-3 text-muted-foreground">
-                        {a.email || <span className="italic">Manual entry</span>}
+                      <td className="py-2 px-3">
+                        <select
+                          aria-label={`Role for ${a.fullName}`}
+                          value={role}
+                          onChange={(e) =>
+                            updateAttendeeCategory(a.id, e.target.value as CertificateRecipientCategory)
+                          }
+                          className="h-8 w-full rounded-md border border-border bg-white px-2 text-xs font-semibold text-foreground"
+                        >
+                          <option value="participant">Participant</option>
+                          <option value="volunteer">Volunteer</option>
+                          <option value="winner">Winner</option>
+                        </select>
+                      </td>
+                      <td className="py-2 px-3">
+                        <select
+                          aria-label={`Certificate type for ${a.fullName}`}
+                          value={certKind}
+                          onChange={(e) =>
+                            setAttendees((prev) =>
+                              prev.map((x) =>
+                                x.id === a.id
+                                  ? { ...x, certificateType: e.target.value as CertificateKind }
+                                  : x
+                              )
+                            )
+                          }
+                          className={`h-8 w-full rounded-md border px-2 text-xs font-semibold ${
+                            certKind === "appreciation"
+                              ? "border-amber-300 bg-amber-50/70 text-amber-900"
+                              : "border-emerald-300 bg-emerald-50/60 text-emerald-900"
+                          }`}
+                        >
+                          <option value="participation">Participation</option>
+                          <option value="appreciation">Appreciation</option>
+                        </select>
+                      </td>
+                      <td className="py-2 px-3">
+                        {role === "winner" ? (
+                          <Input
+                            value={a.winnerPosition || ""}
+                            placeholder="1st Place"
+                            list="winner-position-presets"
+                            onChange={(e) =>
+                              setAttendees((prev) =>
+                                prev.map((x) =>
+                                  x.id === a.id ? { ...x, winnerPosition: e.target.value } : x
+                                )
+                              )
+                            }
+                            className="h-8 text-xs font-semibold bg-amber-50/40 border-amber-300"
+                          />
+                        ) : (
+                          <span className="text-[11px] text-muted-foreground italic">—</span>
+                        )}
                       </td>
                       <td className="py-2 px-3">
                         <Input
@@ -1230,6 +1451,13 @@ export const CertificatePanel = ({
                     </tr>
                   );
                 })}
+                {visibleIncludedAttendees.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="py-8 px-4 text-center text-xs text-muted-foreground">
+                      No recipients marked as <span className="font-semibold capitalize">{categoryFilter}</span> yet. Change a recipient&apos;s Role dropdown in the <button type="button" onClick={() => setCategoryFilter("all")} className="underline font-semibold text-primary">All</button> list or click <span className="font-semibold">+ Add Recipient</span>.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

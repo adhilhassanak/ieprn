@@ -5,6 +5,7 @@ import {
   buildCertificateId,
   formatCertificateDate,
   formatCertificateFilename,
+  resolveCertificateCopy,
 } from "@/lib/certificateGenerator";
 
 describe("certificateGenerator helpers", () => {
@@ -29,6 +30,37 @@ describe("certificateGenerator helpers", () => {
     expect(DEFAULT_CERTIFICATE_THEME.titleText).toBe("CERTIFICATE OF PARTICIPATION");
     expect(CERTIFICATE_THEME_PRESETS.evergreen.primaryColor).toMatch(/^#[0-9a-f]{6}$/i);
     expect(CERTIFICATE_THEME_PRESETS.gold.primaryColor).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+
+  it("resolves participation, appreciation, volunteer, and winner position copy", () => {
+    const partCopy = resolveCertificateCopy(
+      { id: "1", fullName: "Asha", email: "a@x.com", included: true, category: "participant" },
+      DEFAULT_CERTIFICATE_THEME
+    );
+    expect(partCopy.titleText).toBe("CERTIFICATE OF PARTICIPATION");
+
+    const volCopy = resolveCertificateCopy(
+      { id: "2", fullName: "Bala", email: "b@x.com", included: true, category: "volunteer", certificateType: "appreciation" },
+      DEFAULT_CERTIFICATE_THEME
+    );
+    expect(volCopy.titleText).toBe("CERTIFICATE OF APPRECIATION");
+    expect(volCopy.sidebarValue).toBe("VOLUNTEER");
+
+    const winCopy = resolveCertificateCopy(
+      {
+        id: "3",
+        fullName: "Chitra",
+        email: "c@x.com",
+        included: true,
+        category: "winner",
+        certificateType: "appreciation",
+        winnerPosition: "1st Place",
+      },
+      DEFAULT_CERTIFICATE_THEME
+    );
+    expect(winCopy.titleText).toBe("CERTIFICATE OF APPRECIATION");
+    expect(winCopy.recognitionText).toContain("1ST PLACE");
+    expect(winCopy.sidebarValue).toBe("1ST PLACE");
   });
 });
 

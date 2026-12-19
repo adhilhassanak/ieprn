@@ -3,81 +3,81 @@
 @tailwind utilities;
 
 /* ============================================
-   IE-Prn — Crisp Light Editorial Theme
+   IE-Prn — Crisp Slate & Royal Indigo Light Theme
    ============================================ */
 
 @layer base {
   :root {
     /* Surfaces */
-    --background: 150 20% 98%;
-    --foreground: 160 28% 11%;
+    --background: 222 33% 98%;
+    --foreground: 224 45% 12%;
 
     --card: 0 0% 100%;
-    --card-foreground: 160 28% 11%;
+    --card-foreground: 224 45% 12%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 160 28% 11%;
+    --popover-foreground: 224 45% 12%;
 
-    /* Evergreen primary with warm brass accent */
-    --primary: 152 54% 31%;
+    /* Royal Indigo primary with warm copper-amber accent */
+    --primary: 228 74% 46%;
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 154 52% 40%;
+    --primary-glow: 244 74% 58%;
 
-    --gold: 37 82% 42%;
+    --gold: 26 86% 48%;
     --gold-foreground: 0 0% 100%;
 
-    --secondary: 150 16% 94%;
-    --secondary-foreground: 160 28% 14%;
+    --secondary: 222 25% 94%;
+    --secondary-foreground: 224 38% 16%;
 
-    --muted: 150 14% 94%;
-    --muted-foreground: 158 10% 42%;
+    --muted: 222 22% 94%;
+    --muted-foreground: 222 14% 44%;
 
-    --accent: 150 30% 93%;
-    --accent-foreground: 158 32% 16%;
+    --accent: 226 60% 95%;
+    --accent-foreground: 228 52% 22%;
 
     --destructive: 4 72% 49%;
     --destructive-foreground: 0 0% 100%;
     --vivid-foreground: 0 0% 100%;
 
-    --border: 150 15% 88%;
-    --input: 150 14% 85%;
-    --ring: 152 54% 31%;
+    --border: 222 20% 89%;
+    --input: 222 18% 85%;
+    --ring: 228 74% 46%;
 
-    --radius: 0.65rem;
+    --radius: 0.75rem;
 
     --gradient-bg:
-      radial-gradient(ellipse 70% 45% at 15% 0%, hsl(150 42% 91% / 0.65), transparent 55%),
-      radial-gradient(ellipse 55% 40% at 92% 12%, hsl(38 72% 91% / 0.45), transparent 50%),
-      linear-gradient(180deg, hsl(150 22% 98.5%), hsl(148 18% 96.5%));
+      radial-gradient(ellipse 75% 45% at 12% 0%, hsl(228 85% 93% / 0.65), transparent 55%),
+      radial-gradient(ellipse 55% 40% at 92% 10%, hsl(28 88% 92% / 0.45), transparent 50%),
+      linear-gradient(180deg, hsl(222 40% 98.5%), hsl(220 26% 96.5%));
 
-    --gradient-gold: linear-gradient(135deg, hsl(37 84% 43%), hsl(29 80% 36%));
+    --gradient-gold: linear-gradient(135deg, hsl(26 88% 48%), hsl(14 82% 45%));
 
-    --gradient-emerald: linear-gradient(135deg, hsl(152 56% 31%), hsl(165 50% 35%));
+    --gradient-emerald: linear-gradient(135deg, hsl(228 74% 46%), hsl(248 68% 54%));
 
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%), hsl(150 20% 98.5%));
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%), hsl(222 30% 98.5%));
 
-    --shadow-glow-emerald: 0 8px 24px -6px hsl(152 54% 31% / 0.22);
+    --shadow-glow-emerald: 0 10px 26px -6px hsl(228 74% 46% / 0.25);
 
-    --shadow-glow-gold: 0 8px 24px -6px hsl(37 82% 42% / 0.20);
+    --shadow-glow-gold: 0 10px 26px -6px hsl(26 86% 48% / 0.22);
 
-    --shadow-elevated: 0 12px 32px -12px hsl(160 28% 12% / 0.10), 0 2px 6px -1px hsl(160 28% 12% / 0.05);
+    --shadow-elevated: 0 14px 36px -12px hsl(224 45% 14% / 0.10), 0 2px 6px -1px hsl(224 45% 14% / 0.05);
 
     --glass-blur: 14px;
-    --glass-alpha: 0.90;
+    --glass-alpha: 0.92;
     --glass-bg: hsl(0 0% 100% / var(--glass-alpha));
-    --glass-border: hsl(150 15% 86% / 0.9);
+    --glass-border: hsl(222 20% 87% / 0.9);
 
     --transition-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 
     /* Sidebar */
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 160 28% 12%;
-    --sidebar-primary: 152 54% 31%;
+    --sidebar-foreground: 224 45% 14%;
+    --sidebar-primary: 228 74% 46%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 150 24% 94%;
-    --sidebar-accent-foreground: 160 28% 12%;
-    --sidebar-border: 150 15% 88%;
-    --sidebar-ring: 152 54% 31%;
+    --sidebar-accent: 226 42% 95%;
+    --sidebar-accent-foreground: 224 45% 14%;
+    --sidebar-border: 222 20% 89%;
+    --sidebar-ring: 228 74% 46%;
   }
 }
 

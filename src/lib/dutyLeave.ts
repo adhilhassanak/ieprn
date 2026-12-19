@@ -253,15 +253,27 @@ export function buildDutyLeaveHtmlDocument(
           rowsHtml.push(`
             <tr class="vacant-row">
               <td class="serial">${slNo}</td>
-              <td class="strike-cell"></td>
-              <td class="strike-cell"></td>
-              <td class="strike-cell"></td>
-              <td class="strike-cell"></td>
-              <td class="strike-cell"></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
             </tr>
           `);
         }
       }
+
+      const vacantCount = Math.max(0, ROWS_PER_FORM - sheetStudents.length);
+      const strikeTopPx = 37 + sheetStudents.length * 23;
+      const strikeHeightPx = vacantCount * 23;
+      const strikeOverlayHtml =
+        vacantCount > 0
+          ? `<div class="vacant-strike-overlay" data-filled="${sheetStudents.length}" style="top:${strikeTopPx}px;height:${strikeHeightPx}px;">
+               <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                 <line x1="0" y1="0" x2="100" y2="100" stroke="#334155" stroke-width="1.4" vector-effect="non-scaling-stroke" />
+               </svg>
+             </div>`
+          : "";
 
       pagesHtml.push(`
         <div class="page">
@@ -323,31 +335,34 @@ export function buildDutyLeaveHtmlDocument(
           </div>
 
           <!-- STUDENT DETAILS TABLE -->
-          <table>
-            <colgroup>
-              <col class="serial">
-              <col class="student">
-              <col class="class">
-              <col class="roll">
-              <col class="details">
-              <col class="signature">
-            </colgroup>
+          <div class="table-wrap">
+            <table>
+              <colgroup>
+                <col class="serial">
+                <col class="student">
+                <col class="class">
+                <col class="roll">
+                <col class="details">
+                <col class="signature">
+              </colgroup>
 
-            <thead>
-              <tr>
-                <th>Sl.<br>No.</th>
-                <th>Name of student (s)</th>
-                <th>Class</th>
-                <th>Roll<br>No.</th>
-                <th>Date, Subject and Period</th>
-                <th>Signature</th>
-              </tr>
-            </thead>
+              <thead>
+                <tr>
+                  <th>Sl.<br>No.</th>
+                  <th>Name of student (s)</th>
+                  <th>Class</th>
+                  <th>Roll<br>No.</th>
+                  <th>Date, Subject and Period</th>
+                  <th>Signature</th>
+                </tr>
+              </thead>
 
-            <tbody>
-              ${rowsHtml.join("")}
-            </tbody>
-          </table>
+              <tbody>
+                ${rowsHtml.join("")}
+              </tbody>
+            </table>
+            ${strikeOverlayHtml}
+          </div>
 
           <!-- NOTE -->
           <div class="note">
@@ -486,6 +501,25 @@ html, body {
 }
 
 /* STUDENT TABLE */
+.table-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.vacant-strike-overlay {
+    position: absolute;
+    left: 7%;
+    width: 93%;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.vacant-strike-overlay svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
 table {
     width: 100%;
     border-collapse: collapse;
@@ -531,16 +565,6 @@ th {
 
 .signature {
     width: 13%;
-}
-
-.strike-cell {
-    background-image: linear-gradient(
-      to bottom right,
-      transparent calc(50% - 0.6px),
-      #64748b calc(50% - 0.6px),
-      #64748b calc(50% + 0.6px),
-      transparent calc(50% + 0.6px)
-    );
 }
 
 /* NOTE */
@@ -612,6 +636,36 @@ th {
 </head>
 <body>
 ${pagesHtml.join("")}
+<script>
+(function () {
+  function alignVacantStrikes() {
+    var wraps = document.querySelectorAll(".table-wrap");
+    for (var i = 0; i < wraps.length; i++) {
+      var wrap = wraps[i];
+      var overlay = wrap.querySelector(".vacant-strike-overlay");
+      if (!overlay) continue;
+      var tbody = wrap.querySelector("tbody");
+      if (!tbody) continue;
+      var filled = parseInt(overlay.getAttribute("data-filled") || "0", 10);
+      var rows = tbody.querySelectorAll("tr");
+      var firstVacant = rows[filled];
+      if (!firstVacant) continue;
+      var top = firstVacant.offsetTop;
+      var bottom = tbody.offsetTop + tbody.offsetHeight;
+      var h = bottom - top;
+      if (h > 0) {
+        overlay.style.top = top + "px";
+        overlay.style.height = h + "px";
+      }
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", alignVacantStrikes);
+  } else {
+    alignVacantStrikes();
+  }
+})();
+</script>
 </body>
 </html>`;
 }
@@ -766,6 +820,7 @@ function drawDutyLeavePage(
 
   const defaultDsp = buildDateSubjectPeriodText(config);
   doc.setFontSize(8.2);
+  const bodyStartY = y;
 
   for (let i = 0; i < ROWS_PER_FORM; i++) {
     const student = sheetStudents[i];
@@ -796,19 +851,22 @@ function drawDutyLeavePage(
 
       const dsp = student.customDateSubjectPeriod?.trim() || defaultDsp;
       doc.text(doc.splitTextToSize(dsp, colWidths[4] - 2)[0] || "", x + 1.2, y + 4.1);
-    } else {
-      // Strike out vacant cells diagonally
-      doc.setDrawColor(110);
-      doc.setLineWidth(0.2);
-      for (let c = 1; c < colWidths.length; c++) {
-        doc.line(x + 1, y + 1, x + colWidths[c] - 1, y + rowH - 1);
-        x += colWidths[c];
-      }
-      doc.setDrawColor(0);
-      doc.setLineWidth(0.25);
     }
 
     y += rowH;
+  }
+
+  // Single diagonal strike-out across all vacant rows from top-left to bottom-right
+  if (sheetStudents.length < ROWS_PER_FORM) {
+    const vacantStartX = margin + colWidths[0];
+    const vacantStartY = bodyStartY + sheetStudents.length * rowH;
+    const vacantEndX = margin + contentW;
+    const vacantEndY = bodyStartY + ROWS_PER_FORM * rowH;
+    doc.setDrawColor(80);
+    doc.setLineWidth(0.35);
+    doc.line(vacantStartX, vacantStartY, vacantEndX, vacantEndY);
+    doc.setDrawColor(0);
+    doc.setLineWidth(0.25);
   }
 
   y += 4.5;

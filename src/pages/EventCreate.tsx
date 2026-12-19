@@ -230,7 +230,7 @@ const EventCreate = () => {
             </div>
             {form.registration_mode === "internal" && (
               <div className="col-span-2">
-                <Label>Registration questions <span className="text-muted-foreground text-xs">(asked in addition to name, gmail, phone, semester)</span></Label>
+                <Label>Extra registration questions <span className="text-muted-foreground text-xs">(asked in addition to Name, Gmail ID, Phone Number, Semester, Department, Division &amp; Roll Number)</span></Label>
                 <div className="mt-2"><QuestionBuilder value={questions} onChange={setQuestions} /></div>
               </div>
             )}

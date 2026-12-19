@@ -85,6 +85,8 @@ describe("dutyLeave utility", () => {
     expect(html).toContain("Student One");
     expect(html).not.toContain("Excluded Student");
     expect(html).toContain("vacant-row");
+    expect(html).toContain("vacant-strike-overlay");
+    expect(html).not.toContain('class="strike-cell"');
     expect(html).toContain('<td class="serial">20</td>');
   });
 });

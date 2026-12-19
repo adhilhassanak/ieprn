@@ -76,14 +76,44 @@ const EventManage = () => {
     toast({ title: "Questions saved" });
   };
 
+  const metaFor = (p: any) => {
+    const a = p?.answers && typeof p.answers === "object" ? p.answers : {};
+    return {
+      department: String(a.department ?? a.dept ?? "").trim(),
+      division: String(a.division ?? a.div ?? "").trim(),
+      rollNo: String(a.roll_no ?? a.rollNo ?? "").trim(),
+    };
+  };
+
+  const deleteParticipant = async (p: any) => {
+    if (!confirm(`Delete participant "${p.full_name}" (${p.gmail || "no email"}) from this event?`)) return;
+    const { data: deleted, error } = await supabase
+      .from("event_participants")
+      .delete()
+      .eq("id", p.id)
+      .select("id");
+    if (error || !deleted || deleted.length === 0) {
+      return toast({
+        title: "Could not delete participant",
+        description: error?.message || "Delete permission denied (admin access required) or already removed.",
+        variant: "destructive",
+      });
+    }
+    setParticipants((prev) => prev.filter((row) => row.id !== p.id));
+    toast({ title: "Participant deleted", description: `${p.full_name} removed.` });
+  };
+
   const downloadCsv = () => {
     const esc = (v: any) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const head = ["Name", "Gmail", "Phone", "Semester", ...questions.map((q) => q.label), "Present", "Registered at"];
-    const rows = participants.map((p) => [
-      p.full_name, p.gmail, p.phone, p.semester,
-      ...questions.map((q) => { const v = p.answers?.[q.id]; return Array.isArray(v) ? v.join("; ") : v; }),
-      attendance[p.gmail] ? "Yes" : "No", new Date(p.created_at).toLocaleString(),
-    ]);
+    const head = ["Name", "Gmail", "Phone", "Semester", "Department", "Division", "Roll No", ...questions.map((q) => q.label), "Present", "Registered at"];
+    const rows = participants.map((p) => {
+      const m = metaFor(p);
+      return [
+        p.full_name, p.gmail, p.phone, p.semester, m.department, m.division, m.rollNo,
+        ...questions.map((q) => { const v = p.answers?.[q.id]; return Array.isArray(v) ? v.join("; ") : v; }),
+        attendance[p.gmail] ? "Yes" : "No", new Date(p.created_at).toLocaleString(),
+      ];
+    });
     const csv = "\uFEFF" + [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -477,27 +507,46 @@ const EventManage = () => {
           <div className="mt-4 overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead className="bg-secondary/60 text-left text-xs uppercase text-muted-foreground border-b border-border">
-                <tr><th className="px-3 py-2.5">Name</th><th className="px-3 py-2.5">Gmail</th><th className="px-3 py-2.5">Phone</th><th className="px-3 py-2.5">Sem</th>{questions.map((q) => <th key={q.id} className="px-3 py-2.5">{q.label}</th>)}<th className="px-3 py-2.5">Present</th></tr>
+                <tr><th className="px-3 py-2.5">Name</th><th className="px-3 py-2.5">Gmail</th><th className="px-3 py-2.5">Phone</th><th className="px-3 py-2.5">Class / Roll</th>{questions.map((q) => <th key={q.id} className="px-3 py-2.5">{q.label}</th>)}<th className="px-3 py-2.5">Present</th><th className="px-3 py-2.5 text-right">Delete</th></tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                {participants.map((p) => (
-                  <tr key={p.id} className="hover:bg-secondary/25 transition-smooth">
-                    <td className="px-3 py-2.5 font-medium">{p.full_name}</td>
-                    <td className="px-3 py-2.5">{p.gmail}</td>
-                    <td className="px-3 py-2.5">{p.phone}</td>
-                    <td className="px-3 py-2.5">{p.semester}</td>
-                    {questions.map((q) => {
-                      const v = p.answers?.[q.id];
-                      return <td key={q.id} className="px-2">{q.type === "file" && v ? <a href={v} target="_blank" rel="noreferrer" className="text-primary underline">View</a> : Array.isArray(v) ? v.join(", ") : v ?? ""}</td>;
-                    })}
-                    <td>
-                      <button type="button" onClick={() => toggleAttendance(p)} className="hover:scale-110 transition-smooth">
-                        {attendance[p.gmail] ? <CheckCircle2 className="h-5 w-5 text-primary" /> : <Circle className="h-5 w-5 text-muted-foreground" />}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {participants.length === 0 && <tr><td colSpan={5} className="py-4 text-center text-muted-foreground">No participants yet.</td></tr>}
+                {participants.map((p) => {
+                  const m = metaFor(p);
+                  const cls = [p.semester, m.department, m.division].filter(Boolean).join(" · ");
+                  return (
+                    <tr key={p.id} className="hover:bg-secondary/25 transition-smooth">
+                      <td className="px-3 py-2.5 font-medium">{p.full_name}</td>
+                      <td className="px-3 py-2.5">{p.gmail}</td>
+                      <td className="px-3 py-2.5">{p.phone}</td>
+                      <td className="px-3 py-2.5 text-xs">
+                        <div>{cls || "—"}</div>
+                        {m.rollNo && <div className="text-muted-foreground">Roll: {m.rollNo}</div>}
+                      </td>
+                      {questions.map((q) => {
+                        const v = p.answers?.[q.id];
+                        return <td key={q.id} className="px-2">{q.type === "file" && v ? <a href={v} target="_blank" rel="noreferrer" className="text-primary underline">View</a> : Array.isArray(v) ? v.join(", ") : v ?? ""}</td>;
+                      })}
+                      <td className="px-3 py-2.5">
+                        <button type="button" onClick={() => toggleAttendance(p)} className="hover:scale-110 transition-smooth">
+                          {attendance[p.gmail] ? <CheckCircle2 className="h-5 w-5 text-primary" /> : <Circle className="h-5 w-5 text-muted-foreground" />}
+                        </button>
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => void deleteParticipant(p)}
+                          title={`Delete ${p.full_name}`}
+                          className="h-7 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {participants.length === 0 && <tr><td colSpan={6 + questions.length} className="py-4 text-center text-muted-foreground">No participants yet.</td></tr>}
               </tbody>
             </table>
           </div>

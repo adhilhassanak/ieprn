@@ -17,6 +17,7 @@ import {
   ExternalLink,
   FileText,
   Settings2,
+  Trash2,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -81,11 +82,20 @@ export const ParticipantsPanel = ({
   const [attendance, setAttendance] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
   const [search, setSearch] = useState("");
   const [attendanceFilter, setAttendanceFilter] = useState<"all" | "present" | "absent">("all");
 
   const keyFor = (p: any) => String(p.gmail ?? "").trim().toLowerCase();
+  const metaFor = (p: any) => {
+    const a = p?.answers && typeof p.answers === "object" ? p.answers : {};
+    return {
+      department: String(a.department ?? a.dept ?? "").trim(),
+      division: String(a.division ?? a.div ?? "").trim(),
+      rollNo: String(a.roll_no ?? a.rollNo ?? "").trim(),
+    };
+  };
 
   const load = async (eventId: string) => {
     if (!eventId) {
@@ -209,6 +219,45 @@ export const ParticipantsPanel = ({
     });
   };
 
+  const deleteParticipant = async (p: any) => {
+    if (!activeEvent) return;
+    if (!confirm(`Delete participant "${p.full_name}" (${p.gmail || "no email"}) from this event?`)) {
+      return;
+    }
+    setDeletingId(p.id);
+    const { data: deleted, error } = await supabase
+      .from("event_participants")
+      .delete()
+      .eq("id", p.id)
+      .select("id");
+    setDeletingId(null);
+
+    if (error || !deleted || deleted.length === 0) {
+      toast({
+        title: "Could not delete participant",
+        description:
+          error?.message ||
+          "Delete permission denied (admin access required) or participant was already removed.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setParticipants((prev) => prev.filter((row) => row.id !== p.id));
+    const key = keyFor(p);
+    if (key) {
+      setAttendance((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+    toast({
+      title: "Participant deleted",
+      description: `${p.full_name} has been removed from ${activeEvent.name}.`,
+    });
+  };
+
   const downloadCsv = () => {
     if (!activeEvent || participants.length === 0) return;
     const esc = (v: any) => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -217,22 +266,31 @@ export const ParticipantsPanel = ({
       "Gmail",
       "Phone",
       "Semester",
+      "Department",
+      "Division",
+      "Roll No",
       ...userQuestions.map((q) => q.label),
       "Attendance",
       "Registered At",
     ];
-    const rows = participants.map((p) => [
-      p.full_name,
-      p.gmail,
-      p.phone,
-      p.semester ?? "",
-      ...userQuestions.map((q) => {
-        const v = p.answers?.[q.id];
-        return Array.isArray(v) ? v.join("; ") : v ?? "";
-      }),
-      attendance[keyFor(p)] ? "Present" : "Absent",
-      new Date(p.created_at).toLocaleString(),
-    ]);
+    const rows = participants.map((p) => {
+      const m = metaFor(p);
+      return [
+        p.full_name,
+        p.gmail,
+        p.phone,
+        p.semester ?? "",
+        m.department,
+        m.division,
+        m.rollNo,
+        ...userQuestions.map((q) => {
+          const v = p.answers?.[q.id];
+          return Array.isArray(v) ? v.join("; ") : v ?? "";
+        }),
+        attendance[keyFor(p)] ? "Present" : "Absent",
+        new Date(p.created_at).toLocaleString(),
+      ];
+    });
     const csv = "\uFEFF" + [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -252,11 +310,15 @@ export const ParticipantsPanel = ({
       if (attendanceFilter === "present" && !isPresent) return false;
       if (attendanceFilter === "absent" && isPresent) return false;
       if (!q) return true;
+      const m = metaFor(p);
       return (
         String(p.full_name ?? "").toLowerCase().includes(q) ||
         String(p.gmail ?? "").toLowerCase().includes(q) ||
         String(p.phone ?? "").toLowerCase().includes(q) ||
-        String(p.semester ?? "").toLowerCase().includes(q)
+        String(p.semester ?? "").toLowerCase().includes(q) ||
+        m.department.toLowerCase().includes(q) ||
+        m.division.toLowerCase().includes(q) ||
+        m.rollNo.toLowerCase().includes(q)
       );
     });
   }, [participants, search, attendance, attendanceFilter]);
@@ -492,19 +554,22 @@ export const ParticipantsPanel = ({
                     <th className="py-3 px-4 w-12 text-center">#</th>
                     <th className="py-3 px-4 min-w-[180px]">Participant</th>
                     <th className="py-3 px-4 min-w-[200px]">Contact</th>
-                    <th className="py-3 px-4">Sem</th>
+                    <th className="py-3 px-4 min-w-[140px]">Class / Roll</th>
                     {userQuestions.map((q) => (
                       <th key={q.id} className="py-3 px-4 min-w-[130px]">
                         {q.label}
                       </th>
                     ))}
-                    <th className="py-3 px-4 text-right min-w-[140px]">Attendance</th>
+                    <th className="py-3 px-4 text-right min-w-[190px]">Attendance / Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
                   {filtered.map((p, idx) => {
                     const isPresent = Boolean(attendance[keyFor(p)]);
                     const busy = togglingId === p.id;
+                    const deleting = deletingId === p.id;
+                    const m = metaFor(p);
+                    const classParts = [p.semester, m.department, m.division].filter(Boolean).join(" · ");
                     return (
                       <tr key={p.id} className="hover:bg-secondary/20 transition-smooth">
                         <td className="py-3 px-4 text-center text-xs font-semibold text-muted-foreground">
@@ -530,7 +595,10 @@ export const ParticipantsPanel = ({
                           )}
                         </td>
                         <td className="py-3 px-4 text-xs font-medium text-foreground">
-                          {p.semester || "—"}
+                          <div>{classParts || "—"}</div>
+                          {m.rollNo && (
+                            <div className="text-[11px] text-muted-foreground">Roll: {m.rollNo}</div>
+                          )}
                         </td>
                         {userQuestions.map((q) => {
                           const v = p.answers?.[q.id];
@@ -554,27 +622,44 @@ export const ParticipantsPanel = ({
                           );
                         })}
                         <td className="py-3 px-4 text-right">
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={busy}
-                            variant={isPresent ? "default" : "outline"}
-                            onClick={() => void toggleAttendance(p)}
-                            className={`h-8 px-3 text-xs font-semibold ${
-                              isPresent
-                                ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                                : "bg-white text-muted-foreground hover:text-foreground"
-                            }`}
-                          >
-                            {busy ? (
-                              <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-                            ) : isPresent ? (
-                              <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
-                            ) : (
-                              <Circle className="h-3.5 w-3.5 mr-1.5" />
-                            )}
-                            {isPresent ? "Present" : "Mark Present"}
-                          </Button>
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={busy || deleting}
+                              variant={isPresent ? "default" : "outline"}
+                              onClick={() => void toggleAttendance(p)}
+                              className={`h-8 px-3 text-xs font-semibold ${
+                                isPresent
+                                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                  : "bg-white text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              {busy ? (
+                                <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                              ) : isPresent ? (
+                                <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+                              ) : (
+                                <Circle className="h-3.5 w-3.5 mr-1.5" />
+                              )}
+                              {isPresent ? "Present" : "Mark Present"}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={deleting || busy}
+                              onClick={() => void deleteParticipant(p)}
+                              title={`Delete ${p.full_name}`}
+                              className="h-8 px-2.5 bg-white text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                            >
+                              {deleting ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-3.5 w-3.5" />
+                              )}
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     );

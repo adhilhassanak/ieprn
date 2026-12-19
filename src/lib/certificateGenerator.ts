@@ -24,11 +24,17 @@ export interface CertificateSignatureSlot {
   imageSrc?: string | null;
 }
 
+export type CertificateRecipientCategory = "participant" | "volunteer" | "winner";
+export type CertificateKind = "participation" | "appreciation";
+
 export interface CertificateAttendee {
   id: string;
   fullName: string;
   email: string;
   certificateId?: string;
+  category?: CertificateRecipientCategory;
+  certificateType?: CertificateKind;
+  winnerPosition?: string;
   included: boolean;
 }
 
@@ -155,6 +161,66 @@ function buildOrgDetailsLine(
   const placeClause = cleanPlace ? `, held at ${cleanPlace}` : "";
   const dateClause = includeDate ? `, conducted on ${formattedDate}` : "";
   return `Organized by ${community || "IEprn"}, College of Engineering Perumon${placeClause}${dateClause}.`;
+}
+
+export function resolveCertificateCopy(
+  attendee: CertificateAttendee,
+  theme: CertificateThemeConfig
+): {
+  titleText: string;
+  recognitionText: string;
+  sidebarLabel: string | null;
+  sidebarValue: string | null;
+} {
+  const category: CertificateRecipientCategory = attendee.category ?? "participant";
+  const defaultKind: CertificateKind =
+    category === "participant" ? "participation" : "appreciation";
+  const kind: CertificateKind = attendee.certificateType ?? defaultKind;
+  const pos = (attendee.winnerPosition || "").trim();
+
+  let titleText = theme.titleText;
+  if (attendee.certificateType) {
+    titleText =
+      kind === "appreciation"
+        ? "CERTIFICATE OF APPRECIATION"
+        : "CERTIFICATE OF PARTICIPATION";
+  } else if (category !== "participant") {
+    titleText = "CERTIFICATE OF APPRECIATION";
+  }
+
+  let recognitionText = theme.recognitionText;
+  let sidebarLabel: string | null = null;
+  let sidebarValue: string | null = null;
+
+  if (category === "winner") {
+    if (pos) {
+      const upperPos = pos.toUpperCase();
+      const hasWord = /(PLACE|PRIZE|POSITION|WINNER|RUNNER)/i.test(upperPos);
+      recognitionText = hasWord
+        ? `FOR SECURING ${upperPos} IN`
+        : `FOR SECURING ${upperPos} POSITION IN`;
+      sidebarLabel = "ACHIEVEMENT";
+      sidebarValue = upperPos;
+    } else {
+      recognitionText =
+        kind === "appreciation"
+          ? "IN APPRECIATION OF THEIR WINNING PERFORMANCE IN"
+          : "IN RECOGNITION OF THEIR ACHIEVEMENT IN";
+      sidebarLabel = "RECOGNITION";
+      sidebarValue = "WINNER";
+    }
+  } else if (category === "volunteer") {
+    recognitionText =
+      kind === "appreciation"
+        ? "IN SINCERE APPRECIATION OF THEIR VOLUNTEERING CONTRIBUTION IN"
+        : "IN RECOGNITION OF THEIR ACTIVE VOLUNTEERING IN";
+    sidebarLabel = "ROLE";
+    sidebarValue = "VOLUNTEER";
+  } else if (kind === "appreciation") {
+    recognitionText = "IN SINCERE APPRECIATION OF THEIR ACTIVE CONTRIBUTION IN";
+  }
+
+  return { titleText, recognitionText, sidebarLabel, sidebarValue };
 }
 
 // ============================================================================
@@ -733,6 +799,21 @@ async function drawPdfCertificatePage(
     doc.text("SCAN TO VERIFY", SIDEBAR_CENTER_X, cardY + 42.2, { align: "center" });
   }
 
+  const resolvedCopy = resolveCertificateCopy(opts.attendee, theme);
+
+  if (resolvedCopy.sidebarLabel && resolvedCopy.sidebarValue) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.0);
+    doc.setTextColor(...theme.sidebarLabelRgb);
+    doc.text(resolvedCopy.sidebarLabel, SIDEBAR_CENTER_X, 143, { align: "center" });
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.2);
+    doc.setTextColor(255, 255, 255);
+    const badgeLines = doc.splitTextToSize(resolvedCopy.sidebarValue, textW);
+    doc.text(badgeLines, SIDEBAR_CENTER_X, 149.5, { align: "center" });
+  }
+
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   doc.setTextColor(255, 255, 255);
@@ -746,8 +827,8 @@ async function drawPdfCertificatePage(
   // Main Content
   doc.setFont("helvetica", "bold");
   doc.setTextColor(...theme.primaryRgb);
-  fitPdfText(doc, theme.titleText, MAIN_CONTENT_W, 25, 15);
-  doc.text(theme.titleText, MAIN_CENTER_X, 59.5, { align: "center" });
+  fitPdfText(doc, resolvedCopy.titleText, MAIN_CONTENT_W, 25, 15);
+  doc.text(resolvedCopy.titleText, MAIN_CENTER_X, 59.5, { align: "center" });
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9.5);
@@ -765,9 +846,9 @@ async function drawPdfCertificatePage(
   doc.line(MAIN_CENTER_X - 34, 90.5, MAIN_CENTER_X + 34, 90.5);
 
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(10.8);
   doc.setTextColor(45, 60, 52);
-  doc.text(theme.recognitionText, MAIN_CENTER_X, 100.5, { align: "center" });
+  fitPdfText(doc, resolvedCopy.recognitionText, MAIN_CONTENT_W, 10.8, 7.8);
+  doc.text(resolvedCopy.recognitionText, MAIN_CENTER_X, 100.5, { align: "center" });
 
   doc.setFont("helvetica", "bold");
   doc.setTextColor(...theme.primaryRgb);
@@ -1229,6 +1310,21 @@ async function generateCertificatePng(params: {
     }
   }
 
+  const resolvedCopy = resolveCertificateCopy(opts.attendee, theme);
+
+  if (resolvedCopy.sidebarLabel && resolvedCopy.sidebarValue) {
+    ctx.textAlign = "center";
+    ctx.fillStyle = theme.sidebarLabelHex;
+    ctx.font = "700 2.8px Inter, sans-serif";
+    ctx.fillText(resolvedCopy.sidebarLabel, SIDEBAR_CENTER_X, 143);
+
+    ctx.fillStyle = WHITE;
+    canvasFitFont(ctx, resolvedCopy.sidebarValue, textW, 3.25, 2.2, "Inter, sans-serif", "700");
+    canvasWrap(ctx, resolvedCopy.sidebarValue, textW).forEach((line, i) => {
+      ctx.fillText(line, SIDEBAR_CENTER_X, 149.5 + i * 4.0);
+    });
+  }
+
   ctx.textAlign = "center";
   ctx.fillStyle = WHITE;
   ctx.font = "700 3.1px Inter, sans-serif";
@@ -1241,8 +1337,8 @@ async function generateCertificatePng(params: {
   // Main certificate text
   ctx.textAlign = "center";
   ctx.fillStyle = theme.primaryColor;
-  canvasFitFont(ctx, theme.titleText, MAIN_CONTENT_W, 8.8, 5.4, "Inter, sans-serif", "800");
-  ctx.fillText(theme.titleText, MAIN_CENTER_X, 59.5);
+  canvasFitFont(ctx, resolvedCopy.titleText, MAIN_CONTENT_W, 8.8, 5.4, "Inter, sans-serif", "800");
+  ctx.fillText(resolvedCopy.titleText, MAIN_CENTER_X, 59.5);
 
   ctx.fillStyle = MUTED_TEXT;
   ctx.font = "700 3.35px Inter, sans-serif";
@@ -1261,8 +1357,8 @@ async function generateCertificatePng(params: {
   ctx.stroke();
 
   ctx.fillStyle = DARK_TEXT;
-  ctx.font = "700 3.85px Inter, sans-serif";
-  ctx.fillText(theme.recognitionText, MAIN_CENTER_X, 100.5);
+  canvasFitFont(ctx, resolvedCopy.recognitionText, MAIN_CONTENT_W, 3.85, 2.75, "Inter, sans-serif", "700");
+  ctx.fillText(resolvedCopy.recognitionText, MAIN_CENTER_X, 100.5);
 
   ctx.fillStyle = theme.primaryColor;
   canvasFitFont(ctx, opts.eventName, MAIN_CONTENT_W, 6.5, 4.2, "Inter, sans-serif", "800");

@@ -35,7 +35,7 @@ export const AnnouncementBanner = () => {
       iconColor: "text-gold",
     },
     notice: {
-      wrap: "border-primary/25 bg-emerald-50/80",
+      wrap: "border-primary/25 bg-indigo-50/80",
       iconWrap: "bg-primary/10 text-primary",
       icon: Megaphone,
       iconColor: "text-primary",
