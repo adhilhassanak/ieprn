@@ -11,6 +11,7 @@ import { Calendar, MapPin, Clock, Users, CheckCircle2, Instagram, Linkedin, Face
 import { COMMUNITY_LIST } from "@/lib/communities";
 import { isEventRegistrationOpen } from "@/lib/eventRegistration";
 import { QuestionFields, validateAnswers, type Question } from "@/components/events/RegistrationQuestions";
+import { filterUserQuestions } from "@/lib/eventMeta";
 
 // UUID v4 pattern (case-insensitive)
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -82,7 +83,7 @@ const EventDetails = () => {
   if (!event) return <Layout><div className="container py-20 text-center text-muted-foreground">Loading…</div></Layout>;
 
   const community = COMMUNITY_LIST.find((c) => c.short === event.community);
-  const questions: Question[] = Array.isArray(event.registration_questions) ? event.registration_questions : [];
+  const questions: Question[] = filterUserQuestions<Question>(event.registration_questions);
   const canRegister = isEventRegistrationOpen(event);
 
   const register = async (e: FormEvent) => {

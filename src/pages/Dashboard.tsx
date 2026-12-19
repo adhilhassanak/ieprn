@@ -36,6 +36,7 @@ import { ActivityCalendarView } from "@/components/dashboard/ActivityCalendarVie
 import { FinancePanel } from "@/components/admin/FinancePanel";
 import { DutyLeavePanel } from "@/components/dashboard/DutyLeavePanel";
 import { CertificatePanel } from "@/components/dashboard/CertificatePanel";
+import { ParticipantsPanel } from "@/components/dashboard/ParticipantsPanel";
 
 const DOC_HEAD_FORM_URL =
   "https://forms.zohopublic.in/adhilhassanakgm1/form/EventRegistrationForm/formperma/ekOxe5Agecbf8k9eF4-9xbYUWvUlbjxnOPMQAkZry8g";
@@ -70,6 +71,7 @@ const Dashboard = () => {
   const [coordinatedEvents, setCoordinatedEvents] = useState<any[]>([]);
   const [allAdminEvents, setAllAdminEvents] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<string>("workspace");
+  const [selectedToolEventId, setSelectedToolEventId] = useState<string>("");
 
   useEffect(() => {
     if (!user) return;
@@ -94,7 +96,7 @@ const Dashboard = () => {
         isAdmin || isCoAdmin
           ? supabase
               .from("events")
-              .select("id, name, community, event_date, status, coordinator_names")
+              .select("id, slug, name, community, event_date, event_time, venue, status, registration_open, description, coordinator_names")
               .order("created_at", { ascending: false })
           : Promise.resolve({ data: [] as any[] }),
       ]);
@@ -429,6 +431,15 @@ const Dashboard = () => {
             )}
             {showExecutiveWorkspace && (
               <TabsTrigger
+                value="participants"
+                className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              >
+                <Users className="h-3.5 w-3.5 mr-1.5" />
+                Participants
+              </TabsTrigger>
+            )}
+            {showExecutiveWorkspace && (
+              <TabsTrigger
                 value="certificates"
                 className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
               >
@@ -533,6 +544,24 @@ const Dashboard = () => {
                     <div className="mt-4">
                       <h3 className="text-base font-bold text-foreground">Duty Leave Forms</h3>
                       <p className="mt-1 text-xs text-muted-foreground">Generate class-wise A4 CEP duty leave sheets.</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("participants")}
+                    className="glass-card group flex h-full flex-col justify-between rounded-2xl p-5 text-left hover:border-primary/40"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/8 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                        <Users className="h-3 w-3" />
+                        Attendance
+                      </span>
+                      <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    </div>
+                    <div className="mt-4">
+                      <h3 className="text-base font-bold text-foreground">Participants</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">View event details, participants &amp; mark attendance.</p>
                     </div>
                   </button>
 
@@ -775,11 +804,32 @@ const Dashboard = () => {
               <DutyLeavePanel
                 events={(isAdmin || isCoAdmin) && allAdminEvents.length > 0 ? allAdminEvents : uniqueEvents}
                 coordinatorDefaultName={displayName}
+                selectedEventId={selectedToolEventId}
+                onSelectEventId={setSelectedToolEventId}
+                onOpenParticipants={(eventId) => {
+                  setSelectedToolEventId(eventId);
+                  setActiveTab("participants");
+                }}
               />
             </TabsContent>
           )}
 
-          {/* TAB 5: CERTIFICATE GENERATOR */}
+          {/* TAB 5: PARTICIPANTS & ATTENDANCE */}
+          {showExecutiveWorkspace && (
+            <TabsContent value="participants" className="mt-0">
+              <ParticipantsPanel
+                events={(isAdmin || isCoAdmin) && allAdminEvents.length > 0 ? allAdminEvents : uniqueEvents}
+                selectedEventId={selectedToolEventId}
+                onSelectEventId={setSelectedToolEventId}
+                onOpenDutyLeave={(eventId) => {
+                  setSelectedToolEventId(eventId);
+                  setActiveTab("duty-leave");
+                }}
+              />
+            </TabsContent>
+          )}
+
+          {/* TAB 6: CERTIFICATE GENERATOR */}
           {showExecutiveWorkspace && (
             <TabsContent value="certificates" className="mt-0">
               <CertificatePanel

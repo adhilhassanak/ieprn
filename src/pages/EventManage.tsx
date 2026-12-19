@@ -16,6 +16,7 @@ import { Trash2, UserPlus, Save, ExternalLink, Plus, X, CheckCircle2, Circle, Up
 import { COMMUNITY_LIST } from "@/lib/communities";
 import { QuestionBuilder, type Question } from "@/components/events/RegistrationQuestions";
 import { isEventRegistrationOpen } from "@/lib/eventRegistration";
+import { filterUserQuestions, isMetaQuestion } from "@/lib/eventMeta";
 
 const EventManage = () => {
   const { id } = useParams();
@@ -43,7 +44,7 @@ const EventManage = () => {
       supabase.from("registrations").select("user_id, full_name, community").eq("status", "approved").order("full_name"),
     ]);
     setEvent(ev);
-    setQuestions(Array.isArray((ev as any)?.registration_questions) ? (ev as any).registration_questions : []);
+    setQuestions(filterUserQuestions<Question>((ev as any)?.registration_questions));
     setCoordinators(cs ?? []);
     setParticipants(ps ?? []);
     setExecList((ex ?? []) as any);
@@ -65,8 +66,13 @@ const EventManage = () => {
 
   const saveQuestions = async () => {
     const clean = questions.filter((q) => q.label.trim()).map((q) => ({ ...q, options: q.options.filter((o) => o.trim()) }));
-    const { error } = await supabase.from("events").update({ registration_questions: clean } as any).eq("id", event.id);
+    const meta = Array.isArray((event as any)?.registration_questions)
+      ? (event as any).registration_questions.filter(isMetaQuestion)
+      : [];
+    const merged = [...clean, ...meta];
+    const { error } = await supabase.from("events").update({ registration_questions: merged } as any).eq("id", event.id);
     if (error) return toast({ title: "Failed", description: error.message, variant: "destructive" });
+    setEvent((prev: any) => (prev ? { ...prev, registration_questions: merged } : prev));
     toast({ title: "Questions saved" });
   };
 

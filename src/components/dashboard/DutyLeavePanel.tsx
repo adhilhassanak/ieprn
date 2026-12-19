@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   FileText,
@@ -17,6 +17,7 @@ import {
   Users,
   UserCheck,
   ClipboardCheck,
+  Save,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -45,6 +46,11 @@ import {
   type DutyLeaveFormConfig,
   type ExecomProfileHint,
 } from "@/lib/dutyLeave";
+import {
+  extractDutyLeaveSnapshot,
+  mergeDutyLeaveSnapshot,
+  type DutyLeaveDbSnapshot,
+} from "@/lib/eventMeta";
 
 export interface DutyLeaveEventSummary {
   id: string;
@@ -57,6 +63,9 @@ export interface DutyLeaveEventSummary {
 interface DutyLeavePanelProps {
   events: DutyLeaveEventSummary[];
   coordinatorDefaultName?: string;
+  selectedEventId?: string;
+  onSelectEventId?: (eventId: string) => void;
+  onOpenParticipants?: (eventId: string) => void;
 }
 
 const PERIOD_PRESETS = [
@@ -73,9 +82,18 @@ const draftStorageKey = (eventId: string) => `ieprn-duty-leave-v2-${eventId}`;
 export const DutyLeavePanel = ({
   events,
   coordinatorDefaultName,
+  selectedEventId: controlledEventId,
+  onSelectEventId,
+  onOpenParticipants,
 }: DutyLeavePanelProps) => {
   const { user } = useAuth();
-  const [selectedEventId, setSelectedEventId] = useState<string>(() => events[0]?.id ?? "");
+  const [internalEventId, setInternalEventId] = useState<string>(() => events[0]?.id ?? "");
+  const selectedEventId = controlledEventId ?? internalEventId;
+
+  const setSelectedEventId = (id: string) => {
+    if (onSelectEventId) onSelectEventId(id);
+    else setInternalEventId(id);
+  };
 
   useEffect(() => {
     if (!selectedEventId && events.length > 0) {
@@ -103,6 +121,11 @@ export const DutyLeavePanel = ({
     coordinatorDefaultName || user?.user_metadata?.full_name || user?.email || ""
   );
 
+  const [saveState, setSaveState] = useState<"idle" | "unsaved" | "saving" | "saved" | "error">("idle");
+  const isHydratingRef = useRef(true);
+  const autoSaveTimerRef = useRef<number | null>(null);
+  const rawQuestionsRef = useRef<unknown>([]);
+
   const [downloadingCombined, setDownloadingCombined] = useState(false);
   const [downloadingGroupKey, setDownloadingGroupKey] = useState<string | null>(null);
   const [alert, setAlert] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -113,21 +136,28 @@ export const DutyLeavePanel = ({
 
   const loadPresentAttendees = async (
     evt: DutyLeaveEventSummary | null,
-    ignoreDraft = false
+    ignoreSaved = false
   ) => {
     if (!evt) {
       setStudents([]);
       setTotalRegistered(0);
       setPresentCount(0);
+      isHydratingRef.current = false;
       return;
     }
 
+    isHydratingRef.current = true;
     setLoading(true);
     setAlert(null);
 
     try {
-      const [{ data: parts, error: pErr }, { data: att, error: aErr }, { data: regs }] =
+      const [{ data: evRow, error: evErr }, { data: parts, error: pErr }, { data: att, error: aErr }, { data: regs }] =
         await Promise.all([
+          supabase
+            .from("events")
+            .select("id, registration_questions")
+            .eq("id", evt.id)
+            .maybeSingle(),
           supabase
             .from("event_participants")
             .select("id, full_name, gmail, semester, answers")
@@ -144,8 +174,11 @@ export const DutyLeavePanel = ({
             .eq("status", "approved"),
         ]);
 
+      if (evErr) throw evErr;
       if (pErr) throw pErr;
       if (aErr) throw aErr;
+
+      rawQuestionsRef.current = evRow?.registration_questions ?? [];
 
       const allParts = (parts ?? []) as Array<{
         id: string;
@@ -185,47 +218,65 @@ export const DutyLeavePanel = ({
         )
       );
 
-      if (!ignoreDraft) {
+      if (!ignoreSaved) {
+        // Priority 1: Database snapshot on events.registration_questions
+        const dbSnap = extractDutyLeaveSnapshot(evRow?.registration_questions);
+        let localSnap: Partial<DutyLeaveDbSnapshot> | null = null;
         try {
-          const rawDraft = localStorage.getItem(draftStorageKey(evt.id));
-          if (rawDraft) {
-            const draft = JSON.parse(rawDraft);
-            if (typeof draft.eventTitle === "string") setEventTitle(draft.eventTitle);
-            if (typeof draft.eventDate === "string") setEventDate(draft.eventDate);
-            if (typeof draft.subject === "string") setSubject(draft.subject);
-            if (typeof draft.period === "string") setPeriod(draft.period);
-            if (typeof draft.coordinatorName === "string") setCoordinatorName(draft.coordinatorName);
-            if (Array.isArray(draft.students)) {
-              const savedMap = new Map<string, DutyLeaveStudent>(
-                draft.students.map((s: DutyLeaveStudent) => [s.id, s])
-              );
-              // Keep only currently present attendees, applying any inline edits made to them
-              const merged = parsed.map((s) => savedMap.get(s.id) ?? s);
-              setStudents(merged);
-              setLoading(false);
-              return;
-            }
-          }
+          const rawLocal = localStorage.getItem(draftStorageKey(evt.id));
+          if (rawLocal) localSnap = JSON.parse(rawLocal);
         } catch {
-          // ignore malformed draft
+          localSnap = null;
+        }
+
+        const snap = dbSnap ?? localSnap;
+        if (snap) {
+          if (typeof snap.eventTitle === "string" && snap.eventTitle.trim()) {
+            setEventTitle(snap.eventTitle);
+          }
+          if (typeof snap.eventDate === "string") setEventDate(snap.eventDate);
+          if (typeof snap.subject === "string") setSubject(snap.subject);
+          if (typeof snap.period === "string") setPeriod(snap.period);
+          if (typeof snap.coordinatorName === "string" && snap.coordinatorName.trim()) {
+            setCoordinatorName(snap.coordinatorName);
+          }
+          if (Array.isArray(snap.students)) {
+            const savedMap = new Map<string, DutyLeaveStudent>(
+              snap.students.map((s) => [s.id, s])
+            );
+            const merged = parsed.map((s) => savedMap.get(s.id) ?? s);
+            setStudents(merged);
+            setSaveState(dbSnap ? "saved" : "idle");
+            return;
+          }
         }
       }
 
       setStudents(parsed);
+      setSaveState("idle");
     } catch (err: any) {
       setAlert({ type: "error", text: err?.message || "Failed to load attendance-marked participants." });
     } finally {
       setLoading(false);
+      window.setTimeout(() => {
+        isHydratingRef.current = false;
+      }, 60);
     }
   };
 
   useEffect(() => {
+    if (autoSaveTimerRef.current) {
+      window.clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+
     if (!selectedEvent) {
       setEventTitle("");
       setEventDate("");
       setSubject("");
       setPeriod("");
       setStudents([]);
+      isHydratingRef.current = false;
       return;
     }
 
@@ -243,25 +294,100 @@ export const DutyLeavePanel = ({
     void loadPresentAttendees(selectedEvent, false);
   }, [selectedEvent?.id]);
 
-  // Persist local draft automatically without touching database
-  useEffect(() => {
-    if (!selectedEvent || loading) return;
+  const persistToDatabase = async (
+    evt: DutyLeaveEventSummary,
+    snapshot: DutyLeaveDbSnapshot,
+    showSuccessAlert = false
+  ) => {
+    setSaveState("saving");
     try {
-      localStorage.setItem(
-        draftStorageKey(selectedEvent.id),
-        JSON.stringify({
-          eventTitle,
-          eventDate,
-          subject,
-          period,
-          coordinatorName,
-          students,
-        })
-      );
-    } catch {
-      // ignore storage quota errors
+      const nextQuestions = mergeDutyLeaveSnapshot(rawQuestionsRef.current, snapshot);
+      const { error } = await supabase
+        .from("events")
+        .update({ registration_questions: nextQuestions } as any)
+        .eq("id", evt.id);
+
+      if (error) throw error;
+
+      rawQuestionsRef.current = nextQuestions;
+      try {
+        localStorage.setItem(draftStorageKey(evt.id), JSON.stringify(snapshot));
+      } catch {
+        // ignore localStorage quota error
+      }
+      setSaveState("saved");
+      if (showSuccessAlert) {
+        setAlert({
+          type: "success",
+          text: "Duty leave edits (programme, date, subject, period & student details) saved to database.",
+        });
+      }
+    } catch (err: any) {
+      setSaveState("error");
+      if (showSuccessAlert) {
+        setAlert({
+          type: "error",
+          text: err?.message || "Could not save edits to database. Check your coordinator/admin permissions.",
+        });
+      }
     }
+  };
+
+  // Auto-save edits to Supabase database (debounced 700ms) + localStorage backup
+  useEffect(() => {
+    if (isHydratingRef.current || !selectedEvent || loading) return;
+
+    const snapshot: DutyLeaveDbSnapshot = {
+      eventTitle,
+      eventDate,
+      subject,
+      period,
+      coordinatorName,
+      students,
+      updatedAt: new Date().toISOString(),
+    };
+
+    try {
+      localStorage.setItem(draftStorageKey(selectedEvent.id), JSON.stringify(snapshot));
+    } catch {
+      // ignore localStorage quota error
+    }
+
+    setSaveState("unsaved");
+    if (autoSaveTimerRef.current) {
+      window.clearTimeout(autoSaveTimerRef.current);
+    }
+    autoSaveTimerRef.current = window.setTimeout(() => {
+      void persistToDatabase(selectedEvent, snapshot, false);
+    }, 700);
+
+    return () => {
+      if (autoSaveTimerRef.current) {
+        window.clearTimeout(autoSaveTimerRef.current);
+      }
+    };
   }, [selectedEvent?.id, loading, eventTitle, eventDate, subject, period, coordinatorName, students]);
+
+  const handleManualSave = () => {
+    if (!selectedEvent) return;
+    if (autoSaveTimerRef.current) {
+      window.clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+    void persistToDatabase(
+      selectedEvent,
+      {
+        eventTitle,
+        eventDate,
+        subject,
+        period,
+        coordinatorName,
+        students,
+        updatedAt: new Date().toISOString(),
+      },
+      true
+    );
+  };
 
   const config: DutyLeaveFormConfig = useMemo(
     () => ({
@@ -383,9 +509,19 @@ export const DutyLeavePanel = ({
     window.setTimeout(() => win.print(), 250);
   };
 
-  const handleResetDraft = () => {
+  const handleResetDraft = async () => {
     if (!selectedEvent) return;
+    if (autoSaveTimerRef.current) {
+      window.clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
     localStorage.removeItem(draftStorageKey(selectedEvent.id));
+    const cleared = mergeDutyLeaveSnapshot(rawQuestionsRef.current, null);
+    await supabase
+      .from("events")
+      .update({ registration_questions: cleared } as any)
+      .eq("id", selectedEvent.id);
+    rawQuestionsRef.current = cleared;
     setEventTitle(
       selectedEvent.community
         ? `${selectedEvent.community} — ${selectedEvent.name}`
@@ -394,7 +530,8 @@ export const DutyLeavePanel = ({
     setEventDate(formatDutyLeaveDate(selectedEvent.event_date));
     setSubject("");
     setPeriod("");
-    void loadPresentAttendees(selectedEvent, true);
+    await loadPresentAttendees(selectedEvent, true);
+    setAlert({ type: "success", text: "Reset duty leave edits and reloaded present attendees." });
   };
 
   return (
@@ -407,7 +544,31 @@ export const DutyLeavePanel = ({
               <FileText className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-foreground">CEP Duty Leave Generator</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-bold text-foreground">CEP Duty Leave Generator</h2>
+                {saveState === "saving" && (
+                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-800 border-amber-200">
+                    <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                    Saving to DB...
+                  </Badge>
+                )}
+                {saveState === "saved" && (
+                  <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200">
+                    <CheckCircle2 className="h-3 w-3 mr-1" />
+                    Saved in Database
+                  </Badge>
+                )}
+                {saveState === "unsaved" && (
+                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-800 border-amber-200">
+                    Unsaved changes
+                  </Badge>
+                )}
+                {saveState === "error" && (
+                  <Badge variant="destructive" className="text-[10px]">
+                    DB Save Failed
+                  </Badge>
+                )}
+              </div>
               <p className="text-xs text-muted-foreground">
                 Generates official CEP Request for Duty Leave sheets exclusively for participants marked Present.
               </p>
@@ -444,29 +605,31 @@ export const DutyLeavePanel = ({
 
             <Button
               type="button"
+              size="sm"
+              disabled={loading || !selectedEvent || saveState === "saving"}
+              onClick={handleManualSave}
+              className="h-9 bg-gradient-emerald text-primary-foreground text-xs font-semibold shadow-sm"
+            >
+              {saveState === "saving" ? (
+                <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+              ) : (
+                <Save className="h-3.5 w-3.5 mr-1.5" />
+              )}
+              Save Edits
+            </Button>
+
+            <Button
+              type="button"
               variant="outline"
               size="sm"
               disabled={loading || !selectedEvent}
-              onClick={handleResetDraft}
+              onClick={() => void handleResetDraft()}
               className="h-9 bg-white text-xs"
-              title="Reset local edits and reload attendance"
+              title="Reset saved edits and reload attendance"
             >
               <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
               Reset
             </Button>
-
-            {selectedEvent && (
-              <Button
-                asChild
-                size="sm"
-                className="h-9 bg-primary/10 text-primary hover:bg-primary/20 border-0 shadow-none text-xs font-semibold"
-              >
-                <Link to={`/events/${selectedEvent.id}/coordinator`}>
-                  <ClipboardCheck className="h-3.5 w-3.5 mr-1.5" />
-                  Mark Attendance
-                </Link>
-              </Button>
-            )}
           </div>
         </div>
 
@@ -479,12 +642,24 @@ export const DutyLeavePanel = ({
             </span>
           </div>
           {selectedEvent && (
-            <Link
-              to={`/events/${selectedEvent.id}/coordinator`}
-              className="font-semibold text-primary hover:underline"
-            >
-              Open Participants &amp; Attendance →
-            </Link>
+            onOpenParticipants ? (
+              <button
+                type="button"
+                onClick={() => onOpenParticipants(selectedEvent.id)}
+                className="font-semibold text-primary hover:underline inline-flex items-center gap-1"
+              >
+                <ClipboardCheck className="h-3.5 w-3.5" />
+                Open Participants &amp; Attendance →
+              </button>
+            ) : (
+              <Link
+                to={`/events/${selectedEvent.id}/coordinator`}
+                className="font-semibold text-primary hover:underline inline-flex items-center gap-1"
+              >
+                <ClipboardCheck className="h-3.5 w-3.5" />
+                Open Participants &amp; Attendance →
+              </Link>
+            )
           )}
         </div>
 
@@ -678,7 +853,7 @@ export const DutyLeavePanel = ({
             <strong>
               {unassignedCount} present student{unassignedCount === 1 ? " has" : "s have"} missing Department or Semester details.
             </strong>{" "}
-            Select their Department, Semester, Division, and Roll No. in the table below — they will automatically regroup into the right class sheet.
+            Select their Department, Semester, Division, and Roll No. in the table below — your changes save automatically to the database.
           </div>
         </div>
       )}
@@ -695,17 +870,29 @@ export const DutyLeavePanel = ({
           <h3 className="text-sm font-bold text-foreground">No Attendance-Marked Participants Found</h3>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
             {totalRegistered > 0
-              ? `This event has ${totalRegistered} registered participant(s), but none are marked Present yet. Mark attendance first to generate Duty Leave forms.`
+              ? `This event has ${totalRegistered} registered participant(s), but none are marked Present yet. Mark attendance in the Participants tab first.`
               : "No participants have been marked Present for this event yet."}
           </p>
           {selectedEvent && (
             <div className="pt-1">
-              <Button asChild size="sm" className="bg-gradient-emerald text-primary-foreground text-xs font-semibold">
-                <Link to={`/events/${selectedEvent.id}/coordinator`}>
+              {onOpenParticipants ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => onOpenParticipants(selectedEvent.id)}
+                  className="bg-gradient-emerald text-primary-foreground text-xs font-semibold"
+                >
                   <ClipboardCheck className="h-3.5 w-3.5 mr-1.5" />
                   Mark Attendance ({totalRegistered} Registered)
-                </Link>
-              </Button>
+                </Button>
+              ) : (
+                <Button asChild size="sm" className="bg-gradient-emerald text-primary-foreground text-xs font-semibold">
+                  <Link to={`/events/${selectedEvent.id}/coordinator`}>
+                    <ClipboardCheck className="h-3.5 w-3.5 mr-1.5" />
+                    Mark Attendance ({totalRegistered} Registered)
+                  </Link>
+                </Button>
+              )}
             </div>
           )}
         </div>
