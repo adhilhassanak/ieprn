@@ -37,8 +37,6 @@ import {
   IndianRupee,
   Images,
   Settings,
-  PanelLeftClose,
-  PanelLeftOpen,
   Menu,
   RefreshCw,
   UserCircle2,
@@ -141,7 +139,7 @@ const Admin = () => {
   const [editOpen, setEditOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTabKey>("regs");
   const [refreshing, setRefreshing] = useState(false);
-  const [adminMenuOpen, setAdminMenuOpen] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const activeTabMeta =
     ADMIN_NAV_GROUPS.flatMap((group) => group.items).find((item) => item.value === activeTab) ??
@@ -343,65 +341,45 @@ const Admin = () => {
           </div>
         </div>
 
-        {/* WORKSPACE: SIDEBAR + ACTIVE PANEL */}
+        {/* WORKSPACE: STATIC LEFT SIDEBAR + ACTIVE PANEL */}
         <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as AdminTabKey)}>
-          <div
-            className={`grid items-start gap-6 ${
-              adminMenuOpen ? "lg:grid-cols-[16.5rem_minmax(0,1fr)]" : "lg:grid-cols-[4.25rem_minmax(0,1fr)]"
-            }`}
-          >
-            {/* SIDEBAR */}
+          <div className="grid items-start gap-6 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+            {/* STATIC SIDEBAR */}
             <aside
               aria-label="Admin sections"
-              className="rounded-2xl border border-border bg-white p-3 shadow-sm sticky top-20 z-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
+              className="rounded-2xl border border-border bg-white p-3 shadow-sm"
             >
               <div className="mb-2 flex items-center justify-between gap-2">
-                {adminMenuOpen && (
-                  <span className="hidden lg:inline px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Sections
-                  </span>
-                )}
+                <span className="hidden lg:inline px-2.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Admin Menu
+                </span>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  aria-expanded={adminMenuOpen}
-                  aria-label={adminMenuOpen ? "Close admin menu" : "Open admin menu"}
-                  onClick={() => setAdminMenuOpen((open) => !open)}
+                  aria-expanded={mobileMenuOpen}
+                  aria-label={mobileMenuOpen ? "Close admin menu" : "Open admin menu"}
+                  onClick={() => setMobileMenuOpen((open) => !open)}
                   className="h-9 w-full justify-between bg-white lg:hidden"
                 >
                   <span className="flex items-center gap-2 truncate font-medium">
                     <Menu className="h-4 w-4 text-primary" />
                     {activeTabMeta.label}
                   </span>
-                  <span className="text-xs text-muted-foreground">{adminMenuOpen ? "Hide" : "Browse"}</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-expanded={adminMenuOpen}
-                  aria-label={adminMenuOpen ? "Minimize admin menu" : "Expand admin menu"}
-                  title={adminMenuOpen ? "Minimize admin menu" : "Expand admin menu"}
-                  onClick={() => setAdminMenuOpen((open) => !open)}
-                  className="hidden h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground lg:inline-flex"
-                >
-                  {adminMenuOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+                  <span className="text-xs text-muted-foreground">{mobileMenuOpen ? "Hide" : "Browse"}</span>
                 </Button>
               </div>
 
               <div
                 className={`${
-                  adminMenuOpen ? "flex" : "hidden lg:flex"
-                } max-h-[65vh] flex-col gap-4 overflow-y-auto pt-1 lg:max-h-none lg:overflow-visible`}
+                  mobileMenuOpen ? "flex" : "hidden lg:flex"
+                } flex-col gap-4 pt-1`}
               >
                 {ADMIN_NAV_GROUPS.map((group) => (
                   <div key={group.label} className="flex flex-col gap-1">
-                    {adminMenuOpen && (
-                      <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        {group.label}
-                      </div>
-                    )}
+                    <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {group.label}
+                    </div>
                     <div className="flex flex-col gap-1">
                       {group.items.map((item) => {
                         const Icon = item.icon;
@@ -417,14 +395,11 @@ const Admin = () => {
                             key={item.value}
                             type="button"
                             aria-pressed={selected}
-                            title={!adminMenuOpen ? item.label : undefined}
                             onClick={() => {
                               setActiveTab(item.value);
-                              if (window.matchMedia("(max-width: 1023px)").matches) setAdminMenuOpen(false);
+                              setMobileMenuOpen(false);
                             }}
-                            className={`flex h-9 items-center rounded-xl text-xs font-medium transition-smooth ${
-                              adminMenuOpen ? "w-full justify-between px-2.5" : "w-10 justify-center mx-auto"
-                            } ${
+                            className={`flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-xs font-medium transition-smooth ${
                               selected
                                 ? "bg-primary/10 text-primary font-semibold border border-primary/20"
                                 : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground border border-transparent"
@@ -432,9 +407,9 @@ const Admin = () => {
                           >
                             <span className="flex items-center gap-2.5 min-w-0">
                               <Icon className="h-4 w-4 shrink-0" />
-                              <span className={adminMenuOpen ? "truncate" : "sr-only"}>{item.label}</span>
+                              <span className="truncate">{item.label}</span>
                             </span>
-                            {adminMenuOpen && badgeCount !== null && (
+                            {badgeCount !== null && (
                               <span
                                 className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
                                   selected

@@ -34,6 +34,8 @@ import {
 import { StudentTabs } from "@/components/dashboard/StudentTabs";
 import { ActivityCalendarView } from "@/components/dashboard/ActivityCalendarView";
 import { FinancePanel } from "@/components/admin/FinancePanel";
+import { DutyLeavePanel } from "@/components/dashboard/DutyLeavePanel";
+import { CertificatePanel } from "@/components/dashboard/CertificatePanel";
 
 const DOC_HEAD_FORM_URL =
   "https://forms.zohopublic.in/adhilhassanakgm1/form/EventRegistrationForm/formperma/ekOxe5Agecbf8k9eF4-9xbYUWvUlbjxnOPMQAkZry8g";
@@ -66,13 +68,14 @@ const Dashboard = () => {
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [myEvents, setMyEvents] = useState<any[]>([]);
   const [coordinatedEvents, setCoordinatedEvents] = useState<any[]>([]);
+  const [allAdminEvents, setAllAdminEvents] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<string>("workspace");
 
   useEffect(() => {
     if (!user) return;
 
     (async () => {
-      const [{ data: p }, { data: r }, { data: e }, { data: ec }] = await Promise.all([
+      const [{ data: p }, { data: r }, { data: e }, { data: ec }, adminEvs] = await Promise.all([
         supabase.from("profiles").select("*").eq("user_id", user.id).maybeSingle(),
         supabase
           .from("registrations")
@@ -88,14 +91,21 @@ const Dashboard = () => {
           .from("event_coordinators")
           .select("event_id, events(*)")
           .eq("user_id", user.id),
+        isAdmin || isCoAdmin
+          ? supabase
+              .from("events")
+              .select("id, name, community, event_date, status, coordinator_names")
+              .order("created_at", { ascending: false })
+          : Promise.resolve({ data: [] as any[] }),
       ]);
 
       setProfile(p);
       setRegistrations(r ?? []);
       setMyEvents(e ?? []);
       setCoordinatedEvents((ec ?? []).map((x: any) => x.events).filter(Boolean));
+      setAllAdminEvents((adminEvs as any)?.data ?? []);
     })();
-  }, [user]);
+  }, [user, isAdmin, isCoAdmin]);
 
   const approvedPositions = registrations
     .filter((r) => r.status === "approved")
@@ -410,6 +420,24 @@ const Dashboard = () => {
             )}
             {showExecutiveWorkspace && (
               <TabsTrigger
+                value="duty-leave"
+                className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              >
+                <FileText className="h-3.5 w-3.5 mr-1.5" />
+                Duty Leave
+              </TabsTrigger>
+            )}
+            {showExecutiveWorkspace && (
+              <TabsTrigger
+                value="certificates"
+                className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              >
+                <Award className="h-3.5 w-3.5 mr-1.5" />
+                Certificates
+              </TabsTrigger>
+            )}
+            {showExecutiveWorkspace && (
+              <TabsTrigger
                 value="team"
                 className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
               >
@@ -489,6 +517,42 @@ const Dashboard = () => {
                       </Link>
                     );
                   })}
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("duty-leave")}
+                    className="glass-card group flex h-full flex-col justify-between rounded-2xl p-5 text-left hover:border-primary/40"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                        <FileText className="h-3 w-3" />
+                        Generator
+                      </span>
+                      <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    </div>
+                    <div className="mt-4">
+                      <h3 className="text-base font-bold text-foreground">Duty Leave Forms</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">Generate class-wise A4 CEP duty leave sheets.</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("certificates")}
+                    className="glass-card group flex h-full flex-col justify-between rounded-2xl p-5 text-left hover:border-amber-300"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                        <Award className="h-3 w-3" />
+                        Studio
+                      </span>
+                      <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    </div>
+                    <div className="mt-4">
+                      <h3 className="text-base font-bold text-foreground">Certificates</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">Design &amp; export A4 landscape PDF/PNG certificates.</p>
+                    </div>
+                  </button>
 
                   <a
                     href="#my-events"
@@ -705,7 +769,27 @@ const Dashboard = () => {
             </TabsContent>
           )}
 
-          {/* TAB 4: EXECOM DIRECTORY */}
+          {/* TAB 4: DUTY LEAVE GENERATOR */}
+          {showExecutiveWorkspace && (
+            <TabsContent value="duty-leave" className="mt-0">
+              <DutyLeavePanel
+                events={(isAdmin || isCoAdmin) && allAdminEvents.length > 0 ? allAdminEvents : uniqueEvents}
+                coordinatorDefaultName={displayName}
+              />
+            </TabsContent>
+          )}
+
+          {/* TAB 5: CERTIFICATE GENERATOR */}
+          {showExecutiveWorkspace && (
+            <TabsContent value="certificates" className="mt-0">
+              <CertificatePanel
+                events={(isAdmin || isCoAdmin) && allAdminEvents.length > 0 ? allAdminEvents : uniqueEvents}
+                coordinatorDefaultName={displayName}
+              />
+            </TabsContent>
+          )}
+
+          {/* TAB 5: EXECOM DIRECTORY */}
           {showExecutiveWorkspace && (
             <TabsContent value="team" className="mt-0 space-y-4">
               <div>
