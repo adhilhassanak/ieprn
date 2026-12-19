@@ -10,8 +10,8 @@ const socialIcon = (k: "instagram" | "facebook" | "linkedin") => {
 
 export const Footer = () => {
   return (
-    <footer className="mt-20 border-t border-border bg-white/95">
-      <div className="container py-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+    <footer className="mt-12 sm:mt-20 border-t border-border bg-white/95">
+      <div className="container py-8 sm:py-12 grid gap-7 sm:gap-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-3">
           <Link to="/" className="inline-flex items-center gap-2">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-emerald text-primary-foreground shadow-sm">

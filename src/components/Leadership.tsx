@@ -12,35 +12,35 @@ export const Leadership = () => {
   if (!principal && faculty.length === 0) return null;
 
   return (
-    <section id="leadership" className="py-16 border-t border-border/60 bg-white/40">
+    <section id="leadership" className="py-10 sm:py-16 border-t border-border/60 bg-white/40">
       <div className="container">
-        <div className="text-center max-w-2xl mx-auto mb-10">
+        <div className="text-center max-w-2xl mx-auto mb-7 sm:mb-10">
           <p className="text-xs font-semibold uppercase tracking-wider text-gold">
             Guidance &amp; Mentorship
           </p>
-          <h2 className="mt-1 text-3xl md:text-4xl font-bold text-foreground">
+          <h2 className="mt-1 text-2xl sm:text-3xl md:text-4xl font-bold text-foreground">
             Our <span className="text-gradient-gold">Leadership</span>
           </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-muted-foreground">
             Principal &middot; Faculty Leads &middot; Faculty Coordinators
           </p>
         </div>
 
         {principal && (
-          <div className="max-w-lg mx-auto mb-10">
-            <div className="glass-strong rounded-2xl p-6 text-center border-gold/30">
+          <div className="max-w-lg mx-auto mb-6 sm:mb-10">
+            <div className="glass-strong rounded-2xl p-5 sm:p-6 text-center border-gold/30">
               {principal.photo_url ? (
                 <img
                   src={principal.photo_url}
                   alt={principal.name}
-                  className="h-24 w-24 rounded-full object-cover mx-auto ring-4 ring-gold/15 border border-gold/30"
+                  className="h-20 w-20 sm:h-24 sm:w-24 rounded-full object-cover mx-auto ring-4 ring-gold/15 border border-gold/30"
                 />
               ) : (
-                <div className="h-24 w-24 rounded-full bg-secondary grid place-items-center mx-auto">
-                  <UserCircle2 className="h-12 w-12 text-muted-foreground" />
+                <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-full bg-secondary grid place-items-center mx-auto">
+                  <UserCircle2 className="h-10 w-10 sm:h-12 sm:w-12 text-muted-foreground" />
                 </div>
               )}
-              <div className="mt-4 text-xl font-bold text-foreground">{principal.name}</div>
+              <div className="mt-3 sm:mt-4 text-lg sm:text-xl font-bold text-foreground">{principal.name}</div>
               <div className="inline-block mt-1 rounded-full bg-gold/10 px-3 py-0.5 text-xs font-semibold text-gold">
                 {principal.designation ?? "Principal"}
               </div>
@@ -65,20 +65,20 @@ export const Leadership = () => {
         )}
 
         {faculty.length > 0 && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {faculty.map((f) => (
-              <div key={f.id} className="glass-card flex h-full flex-col rounded-2xl p-4">
+              <div key={f.id} className="glass-card flex h-full flex-col rounded-2xl p-3.5 sm:p-4">
                 <div className="flex items-center gap-3">
                   {f.photo_url ? (
                     <img
                       src={f.photo_url}
                       alt={f.name}
                       loading="lazy"
-                      className="h-14 w-14 rounded-xl object-cover border border-border shrink-0"
+                      className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl object-cover border border-border shrink-0"
                     />
                   ) : (
-                    <div className="h-14 w-14 rounded-xl bg-secondary grid place-items-center shrink-0">
-                      <UserCircle2 className="h-7 w-7 text-muted-foreground" />
+                    <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl bg-secondary grid place-items-center shrink-0">
+                      <UserCircle2 className="h-6 w-6 sm:h-7 sm:w-7 text-muted-foreground" />
                     </div>
                   )}
                   <div className="min-w-0">

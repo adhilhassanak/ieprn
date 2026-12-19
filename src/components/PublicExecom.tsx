@@ -53,32 +53,32 @@ export const PublicExecom = ({ preview = false }: { preview?: boolean }) => {
   })).filter((g) => g.list.length > 0);
 
   return (
-    <section id="execom" className="py-16 border-t border-border/60">
+    <section id="execom" className="py-10 sm:py-16 border-t border-border/60">
       <div className="container">
-        <div className="text-center max-w-2xl mx-auto mb-12">
+        <div className="text-center max-w-2xl mx-auto mb-7 sm:mb-12">
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">
             Student Leadership
           </p>
-          <h2 className="mt-1 text-3xl md:text-4xl font-bold text-foreground">
+          <h2 className="mt-1 text-2xl sm:text-3xl md:text-4xl font-bold text-foreground">
             Meet the <span className="text-gradient-emerald">ExeCom</span>
           </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-muted-foreground">
             The student leaders driving innovation across our campus communities.
           </p>
         </div>
 
-        <div className="space-y-10">
+        <div className="space-y-7 sm:space-y-10">
           {grouped.map(({ community, list }) => {
             const visible = expanded ? list : list.slice(0, PREVIEW_PER_COMMUNITY);
             return (
-              <div key={community.key} className="space-y-4">
-                <div className="flex items-center justify-between gap-3 flex-wrap border-b border-border/70 pb-3">
-                  <h3 className="text-lg font-bold flex items-center gap-2.5 text-foreground">
-                    <span className="h-8 w-8 rounded-lg bg-gradient-emerald grid place-items-center text-xs font-bold text-primary-foreground shadow-sm">
+              <div key={community.key} className="space-y-3 sm:space-y-4">
+                <div className="flex items-center justify-between gap-2 sm:gap-3 flex-wrap border-b border-border/70 pb-2.5 sm:pb-3">
+                  <h3 className="text-base sm:text-lg font-bold flex items-center gap-2 sm:gap-2.5 text-foreground">
+                    <span className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-gradient-emerald grid place-items-center text-xs font-bold text-primary-foreground shadow-sm">
                       {community.short.charAt(0)}
                     </span>
                     {community.short}
-                    <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                    <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] sm:text-xs font-medium text-muted-foreground">
                       {list.length}
                     </span>
                   </h3>
@@ -86,32 +86,32 @@ export const PublicExecom = ({ preview = false }: { preview?: boolean }) => {
                     asChild
                     size="sm"
                     variant="outline"
-                    className="bg-white border-border hover:border-primary/40 hover:text-primary"
+                    className="h-8 px-2.5 sm:px-3 text-xs bg-white border-border hover:border-primary/40 hover:text-primary"
                   >
                     <Link to={`/execom/${community.key}`}>
-                      <Users className="h-3.5 w-3.5 mr-1.5" />
-                      View all members
-                      <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                      <Users className="h-3.5 w-3.5 mr-1 sm:mr-1.5" />
+                      View all
+                      <ArrowRight className="ml-1 sm:ml-1.5 h-3.5 w-3.5" />
                     </Link>
                   </Button>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   {visible.map((m) => {
                     const c = contacts[m.id];
                     return (
-                      <div key={m.id} className="glass-card flex h-full flex-col rounded-2xl p-4">
+                      <div key={m.id} className="glass-card flex h-full flex-col rounded-2xl p-3.5 sm:p-4">
                         <div className="flex items-center gap-3">
                           {m.photo_url ? (
                             <img
                               src={m.photo_url}
                               alt={m.full_name}
-                              className="h-13 w-13 h-14 w-14 rounded-xl object-cover border border-border shrink-0"
+                              className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl object-cover border border-border shrink-0"
                               loading="lazy"
                             />
                           ) : (
-                            <div className="h-14 w-14 rounded-xl bg-secondary grid place-items-center shrink-0">
-                              <UserCircle2 className="h-7 w-7 text-muted-foreground" />
+                            <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl bg-secondary grid place-items-center shrink-0">
+                              <UserCircle2 className="h-6 w-6 sm:h-7 sm:w-7 text-muted-foreground" />
                             </div>
                           )}
                           <div className="min-w-0">

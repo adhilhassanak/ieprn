@@ -462,49 +462,57 @@ const Dashboard = () => {
           {showExecutiveWorkspace && (
             <TabsContent value="workspace" className="mt-0 space-y-8">
               {/* Quick Launch & CEP Tasks */}
-              <section className="space-y-4">
-                <div>
-                  <h2 className="text-lg font-bold text-foreground">Quick Launch &amp; CEP Tasks</h2>
-                  <p className="text-xs text-muted-foreground">Jump straight into event creation or your community tasks.</p>
+              <section className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base sm:text-lg font-bold text-foreground">Quick Launch &amp; CEP Tasks</h2>
+                    <p className="text-xs text-muted-foreground">Jump straight into event creation or your community tasks.</p>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   <Link
                     to="/events/new"
-                    className="glass-card group flex h-full flex-col justify-between rounded-2xl p-5 hover:border-primary/40"
+                    className="group flex items-center gap-3 rounded-xl border border-amber-200/80 bg-white px-3.5 py-2.5 shadow-xs hover:border-amber-400 hover:bg-amber-50/30 hover:shadow-sm hover:-translate-y-0.5 transition-all"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                        <Plus className="h-3 w-3" />
-                        Quick Action
-                      </span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700">
+                      <Plus className="h-4 w-4" />
                     </div>
-                    <div className="mt-4">
-                      <h3 className="text-base font-bold text-foreground">Create New Event</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">Schedule a new workshop, talk, or competition.</p>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs sm:text-[13px] font-bold text-foreground truncate">Create New Event</span>
+                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-800 shrink-0">
+                          New
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground truncate">Workshop, talk or competition</p>
                     </div>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-700" />
                   </Link>
 
                   {visibleCep.map((b) => {
                     const Icon = b.icon ?? Calendar;
                     const inner = (
                       <>
-                        <div className="flex items-center justify-between">
-                          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${b.badgeClass}`}>
-                            <Icon className="h-3 w-3" />
-                            {b.tag ?? "CEP Task"}
-                          </span>
-                          {b.external ? (
-                            <ExternalLink className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                          ) : (
-                            <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                          )}
+                        <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg border ${b.badgeClass}`}>
+                          <Icon className="h-4 w-4" />
                         </div>
-                        <div className="mt-4">
-                          <h3 className="text-base font-bold text-foreground">{b.label}</h3>
-                          <p className="mt-1 text-xs text-muted-foreground">{b.subtitle}</p>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs sm:text-[13px] font-bold text-foreground truncate">{b.label}</span>
+                            {b.tag && (
+                              <span className="rounded bg-secondary px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground shrink-0">
+                                {b.tag}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground truncate">{b.subtitle}</p>
                         </div>
+                        {b.external ? (
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                        ) : (
+                          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                        )}
                       </>
                     );
 
@@ -514,7 +522,7 @@ const Dashboard = () => {
                         href={b.to}
                         target="_blank"
                         rel="noreferrer"
-                        className={`glass-card group flex h-full flex-col justify-between rounded-2xl p-5 ${b.accentBorder}`}
+                        className={`group flex items-center gap-3 rounded-xl border border-border/90 bg-white px-3.5 py-2.5 shadow-xs hover:shadow-sm hover:-translate-y-0.5 transition-all ${b.accentBorder}`}
                       >
                         {inner}
                       </a>
@@ -522,7 +530,7 @@ const Dashboard = () => {
                       <Link
                         key={b.to}
                         to={b.to}
-                        className={`glass-card group flex h-full flex-col justify-between rounded-2xl p-5 ${b.accentBorder}`}
+                        className={`group flex items-center gap-3 rounded-xl border border-border/90 bg-white px-3.5 py-2.5 shadow-xs hover:shadow-sm hover:-translate-y-0.5 transition-all ${b.accentBorder}`}
                       >
                         {inner}
                       </Link>
@@ -532,72 +540,62 @@ const Dashboard = () => {
                   <button
                     type="button"
                     onClick={() => setActiveTab("duty-leave")}
-                    className="glass-card group flex h-full flex-col justify-between rounded-2xl p-5 text-left hover:border-primary/40"
+                    className="group flex items-center gap-3 rounded-xl border border-border/90 bg-white px-3.5 py-2.5 text-left shadow-xs hover:border-emerald-300 hover:bg-emerald-50/25 hover:shadow-sm hover:-translate-y-0.5 transition-all"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
-                        <FileText className="h-3 w-3" />
-                        Generator
-                      </span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-700">
+                      <FileText className="h-4 w-4" />
                     </div>
-                    <div className="mt-4">
-                      <h3 className="text-base font-bold text-foreground">Duty Leave Forms</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">Generate class-wise A4 CEP duty leave sheets.</p>
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-xs sm:text-[13px] font-bold text-foreground truncate">Duty Leave Forms</span>
+                      <p className="text-[11px] text-muted-foreground truncate">Generate class-wise A4 sheets</p>
                     </div>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-700" />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setActiveTab("participants")}
-                    className="glass-card group flex h-full flex-col justify-between rounded-2xl p-5 text-left hover:border-primary/40"
+                    className="group flex items-center gap-3 rounded-xl border border-border/90 bg-white px-3.5 py-2.5 text-left shadow-xs hover:border-primary/40 hover:bg-primary/5 hover:shadow-sm hover:-translate-y-0.5 transition-all"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/8 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                        <Users className="h-3 w-3" />
-                        Attendance
-                      </span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                      <Users className="h-4 w-4" />
                     </div>
-                    <div className="mt-4">
-                      <h3 className="text-base font-bold text-foreground">Participants</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">View event details, participants &amp; mark attendance.</p>
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-xs sm:text-[13px] font-bold text-foreground truncate">Participants</span>
+                      <p className="text-[11px] text-muted-foreground truncate">Event list &amp; attendance mark</p>
                     </div>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setActiveTab("certificates")}
-                    className="glass-card group flex h-full flex-col justify-between rounded-2xl p-5 text-left hover:border-amber-300"
+                    className="group flex items-center gap-3 rounded-xl border border-border/90 bg-white px-3.5 py-2.5 text-left shadow-xs hover:border-amber-300 hover:bg-amber-50/25 hover:shadow-sm hover:-translate-y-0.5 transition-all"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                        <Award className="h-3 w-3" />
-                        Studio
-                      </span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700">
+                      <Award className="h-4 w-4" />
                     </div>
-                    <div className="mt-4">
-                      <h3 className="text-base font-bold text-foreground">Certificates</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">Design &amp; export A4 landscape PDF/PNG certificates.</p>
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-xs sm:text-[13px] font-bold text-foreground truncate">Certificates</span>
+                      <p className="text-[11px] text-muted-foreground truncate">Design &amp; export PDF/PNG</p>
                     </div>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-700" />
                   </button>
 
                   <a
                     href="#my-events"
-                    className="glass-card group flex h-full flex-col justify-between rounded-2xl p-5 hover:border-primary/40"
+                    className="group flex items-center gap-3 rounded-xl border border-border/90 bg-white px-3.5 py-2.5 shadow-xs hover:border-primary/40 hover:bg-primary/5 hover:shadow-sm hover:-translate-y-0.5 transition-all"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/8 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                        <Calendar className="h-3 w-3" />
-                        Manage
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-secondary text-foreground">
+                      <Calendar className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-xs sm:text-[13px] font-bold text-foreground truncate">
+                        My Events ({uniqueEvents.length})
                       </span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                      <p className="text-[11px] text-muted-foreground truncate">Lead or coordinate events</p>
                     </div>
-                    <div className="mt-4">
-                      <h3 className="text-base font-bold text-foreground">My Events ({uniqueEvents.length})</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">Manage events you lead or coordinate.</p>
-                    </div>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
                   </a>
                 </div>
               </section>
@@ -835,6 +833,8 @@ const Dashboard = () => {
               <CertificatePanel
                 events={(isAdmin || isCoAdmin) && allAdminEvents.length > 0 ? allAdminEvents : uniqueEvents}
                 coordinatorDefaultName={displayName}
+                selectedEventId={selectedToolEventId}
+                onSelectEventId={setSelectedToolEventId}
               />
             </TabsContent>
           )}

@@ -37,11 +37,11 @@ export const Navbar = () => {
       : "text-muted-foreground hover:text-foreground hover:bg-secondary/70";
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-white/90 backdrop-blur-md">
-      <div className="container flex h-16 items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-white/95 backdrop-blur-md">
+      <div className="container flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4">
         {/* Brand */}
-        <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-emerald text-primary-foreground shadow-sm transition-smooth group-hover:scale-105">
+        <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
+          <div className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-lg bg-gradient-emerald text-primary-foreground shadow-sm transition-smooth group-hover:scale-105">
             <Sparkles className="h-4 w-4" />
           </div>
           <div className="flex items-baseline gap-1.5">
@@ -178,14 +178,14 @@ export const Navbar = () => {
 
           {/* Guest quick auth on mobile */}
           {!user && (
-            <div className="flex md:hidden items-center gap-1.5">
-              <Button variant="ghost" size="sm" onClick={() => navigate("/auth")}>
+            <div className="flex md:hidden items-center gap-1">
+              <Button variant="ghost" size="sm" className="h-8 px-2.5 text-xs" onClick={() => navigate("/auth")}>
                 Login
               </Button>
               <Button
                 size="sm"
                 onClick={() => navigate("/auth?mode=signup")}
-                className="bg-gradient-emerald text-primary-foreground"
+                className="h-8 px-3 text-xs bg-gradient-emerald text-primary-foreground"
               >
                 Join
               </Button>
@@ -199,7 +199,7 @@ export const Navbar = () => {
                 variant="outline"
                 size="sm"
                 aria-label="Open menu"
-                className="md:hidden bg-white"
+                className="md:hidden h-8 w-8 p-0 bg-white"
               >
                 <MenuIcon className="h-4 w-4" />
                 <span className="sr-only sm:not-sr-only">Menu</span>

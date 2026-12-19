@@ -40,7 +40,7 @@ const Trust = () => {
           </Section>
 
           <Section icon={Lock} title="Authentication protection">
-            <p>Sign-in supports email + password and Google OAuth via Lovable Cloud managed providers. Passwords are stored hashed by the auth service; the portal never sees raw passwords.</p>
+            <p>Sign-in supports email and password authentication. Passwords are stored hashed by the auth service; the portal never sees raw passwords.</p>
             <p>Password reset links are single-use and expire automatically.</p>
           </Section>
 

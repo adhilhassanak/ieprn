@@ -20,21 +20,21 @@ export const HighlightsGrid = () => {
   if (items.length === 0) return null;
 
   return (
-    <section className="py-16 border-t border-border/60 bg-white/40">
+    <section className="py-10 sm:py-16 border-t border-border/60 bg-white/40">
       <div className="container">
-        <div className="text-center max-w-2xl mx-auto mb-10">
+        <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-10">
           <p className="text-xs font-semibold uppercase tracking-wider text-gold">
             Campus Moments
           </p>
-          <h2 className="mt-1 text-3xl md:text-4xl font-bold text-foreground">
+          <h2 className="mt-1 text-2xl sm:text-3xl md:text-4xl font-bold text-foreground">
             From our <span className="text-gradient-gold">past events</span>
           </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-muted-foreground">
             Snapshots of what our student communities have built together.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
           {items.map((h, i) => (
             <motion.button
               key={h.id}
@@ -43,7 +43,7 @@ export const HighlightsGrid = () => {
               viewport={{ once: true }}
               transition={{ delay: i * 0.04 }}
               onClick={() => setOpen(h)}
-              className="group relative aspect-square overflow-hidden rounded-2xl border border-border bg-white shadow-sm hover:border-primary/40 hover:shadow-elevated transition-smooth"
+              className="group relative aspect-square overflow-hidden rounded-xl sm:rounded-2xl border border-border bg-white shadow-sm hover:border-primary/40 hover:shadow-elevated transition-smooth"
             >
               <img
                 src={h.image_url}

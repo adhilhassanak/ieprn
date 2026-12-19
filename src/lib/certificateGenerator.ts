@@ -36,6 +36,8 @@ export interface CertificateRenderOptions {
   eventName: string;
   community: string;
   eventDate: string | null | undefined;
+  eventPlace?: string | null;
+  includeDate?: boolean;
   attendee: CertificateAttendee;
   theme: CertificateThemeConfig;
   signatures: CertificateSignatureSlot[];
@@ -125,18 +127,34 @@ export function buildCertificateId(attendeeId: string, index?: number): string {
 }
 
 export function formatCertificateDate(dateString: string | null | undefined): string {
-  if (!dateString) return "Date TBA";
+  if (!dateString || !String(dateString).trim()) return "Date TBA";
+  const raw = String(dateString).trim();
+  const isoDayMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   try {
-    const date = new Date(dateString);
-    if (Number.isNaN(date.getTime())) return String(dateString);
+    const date = isoDayMatch
+      ? new Date(Number(isoDayMatch[1]), Number(isoDayMatch[2]) - 1, Number(isoDayMatch[3]))
+      : new Date(raw);
+    if (Number.isNaN(date.getTime())) return raw;
     return new Intl.DateTimeFormat("en-IN", {
       day: "numeric",
       month: "long",
       year: "numeric",
     }).format(date);
   } catch {
-    return String(dateString);
+    return raw;
   }
+}
+
+function buildOrgDetailsLine(
+  community: string,
+  formattedDate: string,
+  eventPlace?: string | null,
+  includeDate = true
+): string {
+  const cleanPlace = (eventPlace || "").trim();
+  const placeClause = cleanPlace ? `, held at ${cleanPlace}` : "";
+  const dateClause = includeDate ? `, conducted on ${formattedDate}` : "";
+  return `Organized by ${community || "IEprn"}, College of Engineering Perumon${placeClause}${dateClause}.`;
 }
 
 // ============================================================================
@@ -671,26 +689,30 @@ async function drawPdfCertificatePage(
   // Sidebar
   const textX = SIDEBAR_X + 7.2;
   const textW = SIDEBAR_W - 14.4;
+  const showDate = opts.includeDate !== false;
 
+  if (showDate) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.2);
+    doc.setTextColor(...theme.sidebarLabelRgb);
+    doc.text("EVENT DATE", textX, 30);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.5);
+    doc.setTextColor(255, 255, 255);
+    doc.text(doc.splitTextToSize(formattedDate, textW), textX, 36.5);
+  }
+
+  const certIdLabelY = showDate ? 53 : 30;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.2);
   doc.setTextColor(...theme.sidebarLabelRgb);
-  doc.text("COMPLETION DATE", textX, 30);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
-  doc.setTextColor(255, 255, 255);
-  doc.text(doc.splitTextToSize(formattedDate, textW), textX, 36.5);
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.2);
-  doc.setTextColor(...theme.sidebarLabelRgb);
-  doc.text("CERTIFICATE ID", textX, 53);
+  doc.text("CERTIFICATE ID", textX, certIdLabelY);
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.2);
   doc.setTextColor(255, 255, 255);
-  doc.text(doc.splitTextToSize(certId, textW), textX, 59.5);
+  doc.text(doc.splitTextToSize(certId, textW), textX, certIdLabelY + 6.5);
 
   if (qrDataUrl) {
     const cardW = 42;
@@ -757,7 +779,12 @@ async function drawPdfCertificatePage(
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9.8);
   doc.setTextColor(74, 91, 82);
-  const orgSentence = `Organized by ${opts.community || "IEprn"}, College of Engineering Perumon, conducted on ${formattedDate}.`;
+  const orgSentence = buildOrgDetailsLine(
+    opts.community || "IEprn",
+    formattedDate,
+    opts.eventPlace,
+    opts.includeDate !== false
+  );
   const orgLines = doc.splitTextToSize(orgSentence, 166);
   const orgY = Math.min(127.5, eventBottom + 2.5);
   doc.text(orgLines, MAIN_CENTER_X, orgY, { align: "center", lineHeightFactor: 1.35 });
@@ -1149,25 +1176,30 @@ async function generateCertificatePng(params: {
   // Sidebar content
   const textX = SIDEBAR_X + 7.2;
   const textW = SIDEBAR_W - 14.4;
+  const showDate = opts.includeDate !== false;
   ctx.textAlign = "left";
+
+  if (showDate) {
+    ctx.fillStyle = theme.sidebarLabelHex;
+    ctx.font = "700 2.9px Inter, sans-serif";
+    ctx.fillText("EVENT DATE", textX, 30);
+
+    ctx.fillStyle = WHITE;
+    ctx.font = "400 3.35px Inter, sans-serif";
+    canvasWrap(ctx, formattedDate, textW).forEach((line, i) => {
+      ctx.fillText(line, textX, 36.5 + i * 4.2);
+    });
+  }
+
+  const certIdLabelY = showDate ? 53 : 30;
   ctx.fillStyle = theme.sidebarLabelHex;
   ctx.font = "700 2.9px Inter, sans-serif";
-  ctx.fillText("COMPLETION DATE", textX, 30);
-
-  ctx.fillStyle = WHITE;
-  ctx.font = "400 3.35px Inter, sans-serif";
-  canvasWrap(ctx, formattedDate, textW).forEach((line, i) => {
-    ctx.fillText(line, textX, 36.5 + i * 4.2);
-  });
-
-  ctx.fillStyle = theme.sidebarLabelHex;
-  ctx.font = "700 2.9px Inter, sans-serif";
-  ctx.fillText("CERTIFICATE ID", textX, 53);
+  ctx.fillText("CERTIFICATE ID", textX, certIdLabelY);
 
   ctx.fillStyle = WHITE;
   ctx.font = "700 2.9px Inter, sans-serif";
   canvasWrap(ctx, certId, textW).forEach((line, i) => {
-    ctx.fillText(line, textX, 59.5 + i * 4.0);
+    ctx.fillText(line, textX, certIdLabelY + 6.5 + i * 4.0);
   });
 
   if (qrDataUrl) {
@@ -1241,7 +1273,12 @@ async function generateCertificatePng(params: {
   const eventBottom = eventY + eventLines.length * 7.0;
   ctx.fillStyle = SUB_TEXT;
   ctx.font = "700 3.45px Inter, sans-serif";
-  const orgSentence = `Organized by ${opts.community || "IEprn"}, College of Engineering Perumon, conducted on ${formattedDate}.`;
+  const orgSentence = buildOrgDetailsLine(
+    opts.community || "IEprn",
+    formattedDate,
+    opts.eventPlace,
+    opts.includeDate !== false
+  );
   const orgLines = canvasWrap(ctx, orgSentence, 166);
   const orgY = Math.min(127.5, eventBottom + 2.5);
   orgLines.forEach((line, i) => ctx.fillText(line, MAIN_CENTER_X, orgY + i * 5));
