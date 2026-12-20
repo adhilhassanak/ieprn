@@ -415,22 +415,6 @@ export function AiAssistant() {
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setStatusMsg(null);
-                  setShowSettings((v) => !v);
-                }}
-                aria-label="AI Account Settings"
-                title="Optional: Connect Gmail Gemini or ChatGPT account"
-                className={`rounded-md p-1.5 transition-smooth ${
-                  showSettings || provider !== "auto"
-                    ? "bg-blue-100 text-blue-700"
-                    : "text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
-                }`}
-              >
-                <Settings2 className="h-4 w-4" />
-              </button>
               {msgs.length > 0 && (
                 <button
                   type="button"
