@@ -163,8 +163,6 @@
 
   .text-gradient-gold {
     background: var(--gradient-gold);
-  .text-gradient {
-    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--gold)));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -186,24 +184,63 @@
 
   @keyframes ieprnBlobFloatA {
     0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-    50% { transform: translate3d(36px, 24px, 0) scale(1.06); }
+    33% { transform: translate3d(42px, 28px, 0) scale(1.06); }
+    66% { transform: translate3d(-18px, 46px, 0) scale(0.97); }
   }
   @keyframes ieprnBlobFloatB {
     0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-    50% { transform: translate3d(-32px, 28px, 0) scale(1.04); }
+    40% { transform: translate3d(-44px, 32px, 0) scale(1.05); }
+    75% { transform: translate3d(20px, -16px, 0) scale(0.96); }
+  }
+  @keyframes ieprnBlobFloatC {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(34px, -36px, 0) scale(1.08); }
+  }
+  @keyframes ieprnShapeDrift {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    50% { transform: translate3d(14px, -24px, 0) rotate(8deg); }
+  }
+  @keyframes ieprnShapeDriftReverse {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    50% { transform: translate3d(-16px, 22px, 0) rotate(-6deg); }
+  }
+  @keyframes ieprnAmbientPulse {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 0.9; }
   }
   .animate-blob-slow {
-    animation: ieprnBlobFloatA 24s ease-in-out infinite;
+    animation: ieprnBlobFloatA 28s ease-in-out infinite;
     will-change: transform;
   }
   .animate-blob-slower {
-    animation: ieprnBlobFloatB 30s ease-in-out infinite;
+    animation: ieprnBlobFloatB 34s ease-in-out infinite;
     will-change: transform;
+  }
+  .animate-blob-drift {
+    animation: ieprnBlobFloatC 38s ease-in-out infinite;
+    will-change: transform;
+  }
+  .animate-shape-float {
+    animation: ieprnShapeDrift 32s ease-in-out infinite;
+    will-change: transform;
+  }
+  .animate-shape-float-reverse {
+    animation: ieprnShapeDriftReverse 40s ease-in-out infinite;
+    will-change: transform;
+  }
+  .animate-ambient-pulse {
+    animation: ieprnAmbientPulse 18s ease-in-out infinite;
+    will-change: opacity;
   }
   @media (prefers-reduced-motion: reduce) {
     .animate-blob-slow,
-    .animate-blob-slower {
+    .animate-blob-slower,
+    .animate-blob-drift,
+    .animate-shape-float,
+    .animate-shape-float-reverse,
+    .animate-ambient-pulse {
       animation: none !important;
+      will-change: auto;
     }
   }
 
@@ -253,5 +290,4 @@
       transition-duration: 0.01ms !important;
     }
   }
-}
 }
