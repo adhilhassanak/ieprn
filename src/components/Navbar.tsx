@@ -37,7 +37,7 @@ export const Navbar = () => {
       : "text-muted-foreground hover:text-foreground hover:bg-secondary/70";
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/90 backdrop-blur-md">
       <div className="container flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4">
         {/* Brand */}
         <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
@@ -199,14 +199,14 @@ export const Navbar = () => {
                 variant="outline"
                 size="sm"
                 aria-label="Open menu"
-                className="md:hidden h-8 w-8 p-0 bg-white"
+                className="md:hidden h-8 w-8 p-0 bg-card border-border text-foreground"
               >
                 <MenuIcon className="h-4 w-4" />
                 <span className="sr-only sm:not-sr-only">Menu</span>
               </Button>
             </DropdownMenuTrigger>
 
-            <DropdownMenuContent align="end" className="w-56 bg-white border-border shadow-elevated">
+            <DropdownMenuContent align="end" className="w-56 bg-card border-border shadow-elevated">
               <DropdownMenuLabel className="text-xs uppercase tracking-wider text-muted-foreground">
                 Navigate
               </DropdownMenuLabel>

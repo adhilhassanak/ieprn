@@ -537,29 +537,29 @@ export const DutyLeavePanel = ({
   return (
     <div className="space-y-5">
       {/* CONFIGURATION HEADER CARD */}
-      <div className="rounded-2xl border border-border bg-white p-5 md:p-6 shadow-sm space-y-5">
+      <div className="rounded-2xl border border-border bg-card p-5 md:p-6 shadow-sm space-y-5">
         <div className="flex flex-col gap-4 border-b border-border/70 pb-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
               <FileText className="h-5 w-5" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold text-foreground">CEP Duty Leave Generator</h2>
                 {saveState === "saving" && (
-                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-800 border-amber-200">
+                  <Badge variant="outline" className="text-[10px] bg-amber-500/15 text-amber-300 border-amber-400/35">
                     <Loader2 className="h-3 w-3 mr-1 animate-spin" />
                     Saving to DB...
                   </Badge>
                 )}
                 {saveState === "saved" && (
-                  <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200">
+                  <Badge variant="outline" className="text-[10px] bg-emerald-500/15 text-emerald-300 border-emerald-400/35">
                     <CheckCircle2 className="h-3 w-3 mr-1" />
                     Saved in Database
                   </Badge>
                 )}
                 {saveState === "unsaved" && (
-                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-800 border-amber-200">
+                  <Badge variant="outline" className="text-[10px] bg-amber-500/15 text-amber-300 border-amber-400/35">
                     Unsaved changes
                   </Badge>
                 )}
@@ -580,7 +580,7 @@ export const DutyLeavePanel = ({
               aria-label="Select event"
               value={selectedEventId}
               onChange={(e) => setSelectedEventId(e.target.value)}
-              className="h-9 rounded-xl border border-border bg-white px-3 text-xs font-semibold text-foreground max-w-[260px] sm:max-w-[320px] truncate"
+              className="h-9 rounded-xl border border-border bg-secondary/70 px-3 text-xs font-semibold text-foreground max-w-[260px] sm:max-w-[320px] truncate"
             >
               {events.length === 0 && <option value="">No events available</option>}
               {events.map((evt) => (
@@ -597,7 +597,7 @@ export const DutyLeavePanel = ({
               size="sm"
               disabled={loading || !selectedEvent}
               onClick={() => void loadPresentAttendees(selectedEvent, false)}
-              className="h-9 bg-white text-xs"
+              className="h-9 bg-secondary/60 text-xs"
             >
               <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} />
               Refresh
@@ -624,7 +624,7 @@ export const DutyLeavePanel = ({
               size="sm"
               disabled={loading || !selectedEvent}
               onClick={() => void handleResetDraft()}
-              className="h-9 bg-white text-xs"
+              className="h-9 bg-secondary/60 text-xs"
               title="Reset saved edits and reload attendance"
             >
               <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
@@ -634,9 +634,9 @@ export const DutyLeavePanel = ({
         </div>
 
         {/* ATTENDANCE-ONLY POLICY BANNER */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs">
-          <div className="flex items-center gap-2 text-emerald-900">
-            <UserCheck className="h-4 w-4 text-emerald-700 shrink-0" />
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-2 text-emerald-200">
+            <UserCheck className="h-4 w-4 text-emerald-300 shrink-0" />
             <span>
               <strong>Attendance Verified Only:</strong> Duty leave is restricted to participants marked <strong>Present</strong> ({presentCount} of {totalRegistered} registered).
             </span>
@@ -716,7 +716,7 @@ export const DutyLeavePanel = ({
               }}
               placeholder="e.g. Period 1–4"
               className={`h-9 text-xs font-semibold ${
-                !period.trim() ? "border-amber-400 bg-amber-50/50" : "bg-secondary/20"
+                !period.trim() ? "border-amber-400/60 bg-amber-500/15" : "bg-secondary/30"
               }`}
             />
           </div>
@@ -762,13 +762,13 @@ export const DutyLeavePanel = ({
           <div
             className={`rounded-xl border p-3 text-xs font-medium flex items-center justify-between gap-2 ${
               alert.type === "success"
-                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                : "bg-red-50 text-destructive border-destructive/30"
+                ? "bg-emerald-500/15 text-emerald-200 border-emerald-400/35"
+                : "bg-destructive/15 text-destructive border-destructive/35"
             }`}
           >
             <div className="flex items-center gap-2">
               {alert.type === "success" ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" />
               ) : (
                 <AlertCircle className="h-4 w-4 text-destructive shrink-0" />
               )}
@@ -811,7 +811,7 @@ export const DutyLeavePanel = ({
               size="sm"
               disabled={groups.length === 0}
               onClick={() => handlePreview(groups, `All Forms (${groups.length} classes)`)}
-              className="h-9 bg-white text-xs font-semibold"
+              className="h-9 bg-secondary/60 text-xs font-semibold"
             >
               <Eye className="h-3.5 w-3.5 mr-1.5" />
               Preview All
@@ -822,7 +822,7 @@ export const DutyLeavePanel = ({
               size="sm"
               disabled={groups.length === 0}
               onClick={() => handlePrint(groups)}
-              className="h-9 bg-white text-xs font-semibold"
+              className="h-9 bg-secondary/60 text-xs font-semibold"
             >
               <Printer className="h-3.5 w-3.5 mr-1.5" />
               Print All
@@ -847,8 +847,8 @@ export const DutyLeavePanel = ({
 
       {/* UNASSIGNED WARNING */}
       {unassignedCount > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
-          <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+        <div className="rounded-xl border border-amber-400/35 bg-amber-500/15 p-3.5 text-xs text-amber-200 flex items-start gap-2.5">
+          <AlertCircle className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
           <div>
             <strong>
               {unassignedCount} present student{unassignedCount === 1 ? " has" : "s have"} missing Department or Semester details.
@@ -860,12 +860,12 @@ export const DutyLeavePanel = ({
 
       {/* STUDENTS / GROUPS LIST */}
       {loading ? (
-        <div className="rounded-2xl border border-border bg-white p-12 text-center shadow-sm space-y-2">
+        <div className="rounded-2xl border border-border bg-card p-12 text-center shadow-sm space-y-2">
           <Loader2 className="h-7 w-7 text-primary animate-spin mx-auto" />
           <p className="text-xs text-muted-foreground">Loading attendance-marked participants...</p>
         </div>
       ) : includedStudents.length === 0 && removedStudents.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-white p-10 text-center shadow-sm space-y-3">
+        <div className="rounded-2xl border border-border bg-card p-10 text-center shadow-sm space-y-3">
           <Users className="h-10 w-10 text-muted-foreground/40 mx-auto" />
           <h3 className="text-sm font-bold text-foreground">No Attendance-Marked Participants Found</h3>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
@@ -905,17 +905,17 @@ export const DutyLeavePanel = ({
             return (
               <div
                 key={group.key}
-                className="rounded-2xl border border-border bg-white shadow-sm overflow-hidden"
+                className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden"
               >
                 {/* GROUP HEADER */}
                 <div className="px-4 py-3 bg-secondary/50 border-b border-border flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold text-foreground">{group.classLabel}</span>
-                    <Badge variant="outline" className="bg-white text-[11px] font-semibold">
+                    <Badge variant="outline" className="bg-secondary/60 text-[11px] font-semibold">
                       {group.students.length} present · {pageCount}{" "}
                       {pageCount === 1 ? "sheet" : "sheets"}
                     </Badge>
-                    <span className="hidden md:inline rounded-md border border-border bg-white px-2 py-0.5 text-[11px] font-mono text-muted-foreground">
+                    <span className="hidden md:inline rounded-md border border-border bg-secondary/60 px-2 py-0.5 text-[11px] font-mono text-muted-foreground">
                       {group.pdfFilename}
                     </span>
                   </div>
@@ -926,7 +926,7 @@ export const DutyLeavePanel = ({
                       variant="outline"
                       size="sm"
                       onClick={() => handlePreview([group], `${group.classLabel} — ${group.pdfFilename}`)}
-                      className="h-8 px-2.5 bg-white text-xs font-semibold"
+                      className="h-8 px-2.5 bg-secondary/60 text-xs font-semibold"
                     >
                       <Eye className="h-3.5 w-3.5 mr-1" />
                       Preview
@@ -936,7 +936,7 @@ export const DutyLeavePanel = ({
                       variant="outline"
                       size="sm"
                       onClick={() => handlePrint([group])}
-                      className="h-8 px-2.5 bg-white text-xs font-semibold"
+                      className="h-8 px-2.5 bg-secondary/60 text-xs font-semibold"
                     >
                       <Printer className="h-3.5 w-3.5 mr-1" />
                       Print
@@ -962,7 +962,7 @@ export const DutyLeavePanel = ({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-border bg-white text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      <tr className="border-b border-border bg-secondary/40 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                         <th className="py-2.5 px-3 w-10 text-center">Sl.</th>
                         <th className="py-2.5 px-3 min-w-[170px]">Student Name</th>
                         <th className="py-2.5 px-2.5 w-28">Department</th>
@@ -985,7 +985,7 @@ export const DutyLeavePanel = ({
                               <Input
                                 value={student.name}
                                 onChange={(e) => updateStudentField(student.id, "name", e.target.value)}
-                                className="h-8 text-xs font-semibold bg-white"
+                                className="h-8 text-xs font-semibold bg-background"
                               />
                               {student.rawSource && (
                                 <span className="text-[10px] text-muted-foreground block mt-0.5 truncate max-w-[200px]">
@@ -1009,9 +1009,9 @@ export const DutyLeavePanel = ({
                                     updateStudentField(student.id, "department", e.target.value);
                                   }
                                 }}
-                                className={`h-8 w-full rounded-md border px-2 text-xs font-semibold bg-white ${
+                                className={`h-8 w-full rounded-md border px-2 text-xs font-semibold bg-background ${
                                   student.department === "Unassigned"
-                                    ? "border-amber-400 bg-amber-50 text-amber-800"
+                                    ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
                                     : "border-input text-foreground"
                                 }`}
                               >
@@ -1031,9 +1031,9 @@ export const DutyLeavePanel = ({
                               <select
                                 value={student.semester}
                                 onChange={(e) => updateStudentField(student.id, "semester", e.target.value)}
-                                className={`h-8 w-full rounded-md border px-2 text-xs font-semibold bg-white ${
+                                className={`h-8 w-full rounded-md border px-2 text-xs font-semibold bg-background ${
                                   student.semester === "Unassigned"
-                                    ? "border-amber-400 bg-amber-50 text-amber-800"
+                                    ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
                                     : "border-input text-foreground"
                                 }`}
                               >
@@ -1051,7 +1051,7 @@ export const DutyLeavePanel = ({
                                 }
                                 placeholder="A"
                                 maxLength={4}
-                                className="h-8 text-xs text-center font-semibold bg-white"
+                                className="h-8 text-xs text-center font-semibold bg-background"
                               />
                             </td>
                             <td className="py-2 px-2.5">
@@ -1059,7 +1059,7 @@ export const DutyLeavePanel = ({
                                 value={student.rollNo}
                                 onChange={(e) => updateStudentField(student.id, "rollNo", e.target.value)}
                                 placeholder="Roll"
-                                className="h-8 text-xs text-center font-mono bg-white"
+                                className="h-8 text-xs text-center font-mono bg-background"
                               />
                             </td>
                             <td className="py-2 px-3">
@@ -1069,7 +1069,7 @@ export const DutyLeavePanel = ({
                                   updateStudentField(student.id, "customDateSubjectPeriod", e.target.value)
                                 }
                                 placeholder={dspPreview || "Enter Period above"}
-                                className="h-8 text-xs bg-white"
+                                className="h-8 text-xs bg-background"
                               />
                             </td>
                             <td className="py-2 px-3 text-right">
@@ -1108,7 +1108,7 @@ export const DutyLeavePanel = ({
               variant="outline"
               size="sm"
               onClick={() => setStudents((prev) => prev.map((s) => ({ ...s, included: true })))}
-              className="h-7 px-2.5 bg-white text-xs"
+              className="h-7 px-2.5 bg-secondary/60 text-xs"
             >
               <RotateCcw className="h-3 w-3 mr-1" />
               Restore All
@@ -1118,7 +1118,7 @@ export const DutyLeavePanel = ({
             {removedStudents.map((s) => (
               <div
                 key={s.id}
-                className="flex items-center gap-2 rounded-lg border border-border bg-white px-2.5 py-1 text-xs"
+                className="flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1 text-xs"
               >
                 <span className="font-medium text-foreground">{s.name}</span>
                 <button
@@ -1136,8 +1136,8 @@ export const DutyLeavePanel = ({
 
       {/* LIVE A4 PREVIEW DIALOG */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-4xl w-[95vw] h-[90vh] flex flex-col p-0 overflow-hidden bg-slate-100">
-          <DialogHeader className="px-5 py-3.5 bg-white border-b border-border shrink-0 flex flex-row items-center justify-between gap-4">
+        <DialogContent className="max-w-4xl w-[95vw] h-[90vh] flex flex-col p-0 overflow-hidden bg-background">
+          <DialogHeader className="px-5 py-3.5 bg-card border-b border-border shrink-0 flex flex-row items-center justify-between gap-4">
             <div>
               <DialogTitle className="text-sm font-bold text-foreground">
                 Duty Leave Preview — {previewTitle}
@@ -1151,7 +1151,7 @@ export const DutyLeavePanel = ({
               size="sm"
               variant="outline"
               onClick={() => handlePrint(groups)}
-              className="bg-white text-xs mr-6"
+              className="bg-secondary/60 text-xs mr-6"
             >
               <Printer className="h-3.5 w-3.5 mr-1.5" />
               Print

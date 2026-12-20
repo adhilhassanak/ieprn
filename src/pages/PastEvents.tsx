@@ -140,7 +140,7 @@ const PastEvents = () => {
                     </p>
                   )}
                   <div className="mt-auto pt-4">
-                    <Button asChild size="sm" variant="outline" className="w-full bg-white hover:bg-secondary/70">
+                    <Button asChild size="sm" variant="outline" className="w-full bg-card border-border text-foreground hover:bg-secondary/70">
                       <Link to={`/events/${e.slug ?? e.id}`}>
                         View event <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
                       </Link>

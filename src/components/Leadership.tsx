@@ -12,7 +12,7 @@ export const Leadership = () => {
   if (!principal && faculty.length === 0) return null;
 
   return (
-    <section id="leadership" className="py-10 sm:py-16 border-t border-border/60 bg-white/40">
+    <section id="leadership" className="py-10 sm:py-16 border-t border-border/60 bg-card/30">
       <div className="container">
         <div className="text-center max-w-2xl mx-auto mb-7 sm:mb-10">
           <p className="text-xs font-semibold uppercase tracking-wider text-gold">
@@ -65,48 +65,50 @@ export const Leadership = () => {
         )}
 
         {faculty.length > 0 && (
-          <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="row g-3 g-sm-4">
             {faculty.map((f) => (
-              <div key={f.id} className="glass-card flex h-full flex-col rounded-2xl p-3.5 sm:p-4">
-                <div className="flex items-center gap-3">
-                  {f.photo_url ? (
-                    <img
-                      src={f.photo_url}
-                      alt={f.name}
-                      loading="lazy"
-                      className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl object-cover border border-border shrink-0"
-                    />
-                  ) : (
-                    <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl bg-secondary grid place-items-center shrink-0">
-                      <UserCircle2 className="h-6 w-6 sm:h-7 sm:w-7 text-muted-foreground" />
+              <div key={f.id} className="col-12 col-sm-6 col-lg-3">
+                <div className="glass-card flex h-full flex-col rounded-2xl p-3.5 sm:p-4">
+                  <div className="flex items-center gap-3">
+                    {f.photo_url ? (
+                      <img
+                        src={f.photo_url}
+                        alt={f.name}
+                        loading="lazy"
+                        className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl object-cover border border-border shrink-0"
+                      />
+                    ) : (
+                      <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl bg-secondary grid place-items-center shrink-0">
+                        <UserCircle2 className="h-6 w-6 sm:h-7 sm:w-7 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-foreground truncate">{f.name}</div>
+                      {f.designation && (
+                        <div className="text-xs font-medium text-gold truncate">{f.designation}</div>
+                      )}
+                      {f.department && (
+                        <div className="text-[11px] text-muted-foreground truncate">{f.department}</div>
+                      )}
+                    </div>
+                  </div>
+                  {(f.email || f.phone) && (
+                    <div className="mt-auto pt-3 border-t border-border/60 space-y-1 text-xs text-muted-foreground">
+                      {f.email && (
+                        <div className="flex items-center gap-2 truncate">
+                          <Mail className="h-3 w-3 text-primary shrink-0" />
+                          <span className="truncate">{f.email}</span>
+                        </div>
+                      )}
+                      {f.phone && (
+                        <div className="flex items-center gap-2">
+                          <Phone className="h-3 w-3 text-primary shrink-0" />
+                          {f.phone}
+                        </div>
+                      )}
                     </div>
                   )}
-                  <div className="min-w-0">
-                    <div className="font-semibold text-sm text-foreground truncate">{f.name}</div>
-                    {f.designation && (
-                      <div className="text-xs font-medium text-gold truncate">{f.designation}</div>
-                    )}
-                    {f.department && (
-                      <div className="text-[11px] text-muted-foreground truncate">{f.department}</div>
-                    )}
-                  </div>
                 </div>
-                {(f.email || f.phone) && (
-                  <div className="mt-auto pt-3 border-t border-border/60 space-y-1 text-xs text-muted-foreground">
-                    {f.email && (
-                      <div className="flex items-center gap-2 truncate">
-                        <Mail className="h-3 w-3 text-primary shrink-0" />
-                        <span className="truncate">{f.email}</span>
-                      </div>
-                    )}
-                    {f.phone && (
-                      <div className="flex items-center gap-2">
-                        <Phone className="h-3 w-3 text-primary shrink-0" />
-                        {f.phone}
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
             ))}
           </div>

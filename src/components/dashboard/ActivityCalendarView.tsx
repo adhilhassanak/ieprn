@@ -82,7 +82,7 @@ export const ActivityCalendarView = () => {
     .sort((a, b) => +new Date(b.event_date) - +new Date(a.event_date));
 
   const renderTable = (rows: typeof items, expiredRows = false) => (
-    <div className={`rounded-2xl border border-border bg-white shadow-sm overflow-x-auto ${expiredRows ? "opacity-75" : ""}`}>
+    <div className={`rounded-2xl border border-border bg-card shadow-sm overflow-x-auto ${expiredRows ? "opacity-75" : ""}`}>
       <table className="w-full text-sm min-w-[760px]">
         <thead className="bg-secondary/60 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border">
           <tr>
@@ -99,7 +99,7 @@ export const ActivityCalendarView = () => {
           {rows.map((e) => (
             <tr key={e.id} className="align-top hover:bg-secondary/25 transition-smooth">
               <td className="px-4 py-3">
-                <Badge variant="outline" className="bg-white">{e.community}</Badge>
+                <Badge variant="outline" className="bg-secondary/60">{e.community}</Badge>
               </td>
               <td className="px-4 py-3 font-medium text-foreground">
                 {e.event_name}
@@ -128,7 +128,7 @@ export const ActivityCalendarView = () => {
                 {e.volunteers?.length ? (
                   <div className="flex flex-wrap gap-1 max-w-[240px]">
                     {e.volunteers.map((n) => (
-                      <Badge key={`${e.id}-v-${n}`} variant="outline" className="text-[10px] bg-white">{n}</Badge>
+                      <Badge key={`${e.id}-v-${n}`} variant="outline" className="text-[10px] bg-secondary/60">{n}</Badge>
                     ))}
                   </div>
                 ) : <span className="text-muted-foreground">—</span>}
@@ -150,7 +150,7 @@ export const ActivityCalendarView = () => {
                       href={e.whatsapp_group_link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary transition"
+                      className="inline-flex items-center gap-1 rounded-lg border border-border bg-secondary/60 px-3 py-1.5 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary transition"
                     >
                       <MessageCircle className="h-3 w-3" />
                       Join WhatsApp

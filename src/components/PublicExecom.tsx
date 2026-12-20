@@ -86,7 +86,7 @@ export const PublicExecom = ({ preview = false }: { preview?: boolean }) => {
                     asChild
                     size="sm"
                     variant="outline"
-                    className="h-8 px-2.5 sm:px-3 text-xs bg-white border-border hover:border-primary/40 hover:text-primary"
+                    className="h-8 px-2.5 sm:px-3 text-xs bg-card border-border text-foreground hover:border-primary/50 hover:text-primary"
                   >
                     <Link to={`/execom/${community.key}`}>
                       <Users className="h-3.5 w-3.5 mr-1 sm:mr-1.5" />
@@ -96,48 +96,50 @@ export const PublicExecom = ({ preview = false }: { preview?: boolean }) => {
                   </Button>
                 </div>
 
-                <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="row g-3 g-sm-4">
                   {visible.map((m) => {
                     const c = contacts[m.id];
                     return (
-                      <div key={m.id} className="glass-card flex h-full flex-col rounded-2xl p-3.5 sm:p-4">
-                        <div className="flex items-center gap-3">
-                          {m.photo_url ? (
-                            <img
-                              src={m.photo_url}
-                              alt={m.full_name}
-                              className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl object-cover border border-border shrink-0"
-                              loading="lazy"
-                            />
-                          ) : (
-                            <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl bg-secondary grid place-items-center shrink-0">
-                              <UserCircle2 className="h-6 w-6 sm:h-7 sm:w-7 text-muted-foreground" />
+                      <div key={m.id} className="col-12 col-sm-6 col-lg-3">
+                        <div className="glass-card flex h-full flex-col rounded-2xl p-3.5 sm:p-4">
+                          <div className="flex items-center gap-3">
+                            {m.photo_url ? (
+                              <img
+                                src={m.photo_url}
+                                alt={m.full_name}
+                                className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl object-cover border border-border shrink-0"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl bg-secondary grid place-items-center shrink-0">
+                                <UserCircle2 className="h-6 w-6 sm:h-7 sm:w-7 text-muted-foreground" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <div className="font-semibold text-sm text-foreground truncate">{m.full_name}</div>
+                              {m.current_position && (
+                                <div className="text-xs font-medium text-gold truncate">{m.current_position}</div>
+                              )}
                             </div>
-                          )}
-                          <div className="min-w-0">
-                            <div className="font-semibold text-sm text-foreground truncate">{m.full_name}</div>
-                            {m.current_position && (
-                              <div className="text-xs font-medium text-gold truncate">{m.current_position}</div>
+                          </div>
+                          <div className="mt-auto pt-3 border-t border-border/60">
+                            {c ? (
+                              <div className="space-y-1 text-xs text-muted-foreground">
+                                <div className="flex items-center gap-2 truncate">
+                                  <Mail className="h-3 w-3 text-primary shrink-0" />
+                                  <span className="truncate">{c.gmail}</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Phone className="h-3 w-3 text-primary shrink-0" />
+                                  {c.phone}
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="text-[11px] text-muted-foreground">
+                                {user ? "Contact visible to admins" : "Sign in to view contact"}
+                              </div>
                             )}
                           </div>
-                        </div>
-                        <div className="mt-auto pt-3 border-t border-border/60">
-                          {c ? (
-                            <div className="space-y-1 text-xs text-muted-foreground">
-                              <div className="flex items-center gap-2 truncate">
-                                <Mail className="h-3 w-3 text-primary shrink-0" />
-                                <span className="truncate">{c.gmail}</span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Phone className="h-3 w-3 text-primary shrink-0" />
-                                {c.phone}
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="text-[11px] text-muted-foreground">
-                              {user ? "Contact visible to admins" : "Sign in to view contact"}
-                            </div>
-                          )}
                         </div>
                       </div>
                     );

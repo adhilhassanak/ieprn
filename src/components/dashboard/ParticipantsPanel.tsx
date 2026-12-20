@@ -326,10 +326,10 @@ export const ParticipantsPanel = ({
   return (
     <div className="space-y-5">
       {/* EVENT SELECTOR & EVENT DETAILS CARD */}
-      <div className="rounded-2xl border border-border bg-white p-5 md:p-6 shadow-sm space-y-5">
+      <div className="rounded-2xl border border-border bg-card p-5 md:p-6 shadow-sm space-y-5">
         <div className="flex flex-col gap-4 border-b border-border/70 pb-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
               <Users className="h-5 w-5" />
             </div>
             <div>
@@ -345,7 +345,7 @@ export const ParticipantsPanel = ({
               aria-label="Select event"
               value={selectedEventId}
               onChange={(e) => setSelectedEventId(e.target.value)}
-              className="h-9 rounded-xl border border-border bg-white px-3 text-xs font-semibold text-foreground max-w-[260px] sm:max-w-[320px] truncate"
+              className="h-9 rounded-xl border border-border bg-secondary/70 px-3 text-xs font-semibold text-foreground max-w-[260px] sm:max-w-[320px] truncate"
             >
               {events.length === 0 && <option value="">No events available</option>}
               {events.map((evt) => (
@@ -362,7 +362,7 @@ export const ParticipantsPanel = ({
               size="sm"
               disabled={loading || !selectedEventId}
               onClick={() => void load(selectedEventId)}
-              className="h-9 bg-white text-xs"
+              className="h-9 bg-secondary/60 text-xs"
             >
               <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} />
               Refresh
@@ -384,18 +384,18 @@ export const ParticipantsPanel = ({
 
         {/* SELECTED EVENT DETAILS SUMMARY */}
         {activeEvent ? (
-          <div className="rounded-2xl border border-border bg-secondary/25 p-4 sm:p-5 space-y-4">
+          <div className="rounded-2xl border border-border bg-secondary/35 p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge className="bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 text-[11px] font-semibold">
+                  <Badge className="bg-primary/15 text-primary border border-primary/25 hover:bg-primary/20 text-[11px] font-semibold">
                     {activeEvent.community}
                   </Badge>
-                  <Badge variant="outline" className="capitalize bg-white text-[11px]">
+                  <Badge variant="outline" className="capitalize bg-secondary/60 text-[11px]">
                     {activeEvent.status}
                   </Badge>
                   {isEventRegistrationOpen(activeEvent) ? (
-                    <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50 text-[11px]">
+                    <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/20 text-[11px]">
                       Registrations Open
                     </Badge>
                   ) : (
@@ -413,13 +413,13 @@ export const ParticipantsPanel = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <Button asChild size="sm" variant="outline" className="h-8 bg-white text-xs">
+                <Button asChild size="sm" variant="outline" className="h-8 bg-secondary/60 text-xs">
                   <Link to={`/events/${activeEvent.slug ?? activeEvent.id}`}>
                     <ExternalLink className="h-3.5 w-3.5 mr-1" />
                     Public Page
                   </Link>
                 </Button>
-                <Button asChild size="sm" variant="outline" className="h-8 bg-white text-xs">
+                <Button asChild size="sm" variant="outline" className="h-8 bg-secondary/60 text-xs">
                   <Link to={`/events/${activeEvent.id}/manage`}>
                     <Settings2 className="h-3.5 w-3.5 mr-1" />
                     Manage Event
@@ -429,7 +429,7 @@ export const ParticipantsPanel = ({
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 pt-3 border-t border-border/70 text-xs">
-              <div className="rounded-xl border border-border bg-white px-3 py-2.5">
+              <div className="rounded-xl border border-border bg-card px-3 py-2.5">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                   <Calendar className="h-3 w-3 text-primary" />
                   Date &amp; Time
@@ -440,7 +440,7 @@ export const ParticipantsPanel = ({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border bg-white px-3 py-2.5">
+              <div className="rounded-xl border border-border bg-card px-3 py-2.5">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                   <MapPin className="h-3 w-3 text-primary" />
                   Venue
@@ -450,7 +450,7 @@ export const ParticipantsPanel = ({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border bg-white px-3 py-2.5">
+              <div className="rounded-xl border border-border bg-card px-3 py-2.5">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                   <Users className="h-3 w-3 text-primary" />
                   Registered
@@ -460,12 +460,12 @@ export const ParticipantsPanel = ({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
+              <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-2.5">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300 flex items-center gap-1">
                   <UserCheck className="h-3 w-3" />
                   Marked Present
                 </div>
-                <div className="mt-1 font-bold text-emerald-800 tabular-nums">
+                <div className="mt-1 font-bold text-emerald-200 tabular-nums">
                   {presentCount} / {participants.length} Present
                 </div>
               </div>
@@ -480,8 +480,8 @@ export const ParticipantsPanel = ({
 
       {/* PARTICIPANTS LIST & ATTENDANCE MARKING AREA */}
       {activeEvent && (
-        <div className="rounded-2xl border border-border bg-white shadow-sm overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-border flex flex-wrap items-center justify-between gap-3 bg-secondary/30">
+        <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-border flex flex-wrap items-center justify-between gap-3 bg-secondary/40">
             <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
               <div className="relative flex-1 min-w-[200px] max-w-xs">
                 <Search className="h-4 w-4 absolute left-3 top-2.5 text-muted-foreground" />
@@ -489,11 +489,11 @@ export const ParticipantsPanel = ({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search participant, email, phone..."
-                  className="h-9 pl-9 bg-white text-xs"
+                  className="h-9 pl-9 bg-background text-xs"
                 />
               </div>
 
-              <div className="inline-flex rounded-lg border border-border bg-white p-0.5">
+              <div className="inline-flex rounded-lg border border-border bg-background p-0.5">
                 {(["all", "present", "absent"] as const).map((f) => (
                   <button
                     key={f}
@@ -518,7 +518,7 @@ export const ParticipantsPanel = ({
                 variant="outline"
                 disabled={markingAll || participants.length === 0}
                 onClick={() => void markAll(true)}
-                className="h-9 bg-white text-xs font-semibold border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                className="h-9 bg-emerald-500/15 text-xs font-semibold border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/25"
               >
                 {markingAll ? (
                   <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
@@ -533,7 +533,7 @@ export const ParticipantsPanel = ({
                 variant="outline"
                 disabled={participants.length === 0}
                 onClick={downloadCsv}
-                className="h-9 bg-white text-xs font-semibold"
+                className="h-9 bg-secondary/60 text-xs font-semibold"
               >
                 <Download className="h-3.5 w-3.5 mr-1.5" />
                 Export CSV
@@ -632,7 +632,7 @@ export const ParticipantsPanel = ({
                               className={`h-8 px-3 text-xs font-semibold ${
                                 isPresent
                                   ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                                  : "bg-white text-muted-foreground hover:text-foreground"
+                                  : "bg-secondary/60 text-muted-foreground hover:text-foreground"
                               }`}
                             >
                               {busy ? (
@@ -651,7 +651,7 @@ export const ParticipantsPanel = ({
                               disabled={deleting || busy}
                               onClick={() => void deleteParticipant(p)}
                               title={`Delete ${p.full_name}`}
-                              className="h-8 px-2.5 bg-white text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                              className="h-8 px-2.5 bg-secondary/60 text-destructive border-destructive/30 hover:bg-destructive/15 hover:text-destructive"
                             >
                               {deleting ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -160,7 +160,7 @@ const Dashboard = () => {
       subtitle: "National Entrepreneurship Challenge",
       tag: "Exclusive",
       icon: Trophy,
-      badgeClass: "bg-amber-100 text-amber-800 border-amber-200",
+      badgeClass: "bg-amber-500/15 text-amber-300 border-amber-400/35",
       accentBorder: "hover:border-amber-400",
     },
     {
@@ -169,7 +169,7 @@ const Dashboard = () => {
       label: "E-Cell CEP Task",
       subtitle: "View assigned E-Cell activities",
       tag: "CEP Task",
-      badgeClass: "bg-amber-100 text-amber-800 border-amber-200",
+      badgeClass: "bg-amber-500/15 text-amber-300 border-amber-400/35",
       accentBorder: "hover:border-amber-400",
     },
     {
@@ -178,8 +178,8 @@ const Dashboard = () => {
       label: "IIC CEP Task",
       subtitle: "View assigned IIC activities",
       tag: "CEP Task",
-      badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
-      accentBorder: "hover:border-emerald-400",
+      badgeClass: "bg-sky-500/15 text-sky-300 border-sky-400/35",
+      accentBorder: "hover:border-sky-400",
     },
     {
       show: isEdMember,
@@ -187,7 +187,7 @@ const Dashboard = () => {
       label: "ED CEP Task",
       subtitle: "View assigned ED Club activities",
       tag: "CEP Task",
-      badgeClass: "bg-violet-100 text-violet-800 border-violet-200",
+      badgeClass: "bg-violet-500/15 text-violet-300 border-violet-400/35",
       accentBorder: "hover:border-violet-400",
     },
     {
@@ -196,16 +196,16 @@ const Dashboard = () => {
       label: "R&D CEP Task",
       subtitle: "View assigned R&D activities",
       tag: "CEP Task",
-      badgeClass: "bg-purple-100 text-purple-800 border-purple-200",
+      badgeClass: "bg-purple-500/15 text-purple-300 border-purple-400/35",
       accentBorder: "hover:border-purple-400",
     },
   ];
 
   const accentBadge: Record<string, { badge: string; border: string }> = {
-    emerald: { badge: "bg-teal-100 text-teal-800 border-teal-200", border: "hover:border-teal-400" },
-    gold: { badge: "bg-orange-100 text-orange-800 border-orange-200", border: "hover:border-orange-400" },
-    violet: { badge: "bg-indigo-100 text-indigo-800 border-indigo-200", border: "hover:border-indigo-400" },
-    purple: { badge: "bg-pink-100 text-pink-800 border-pink-200", border: "hover:border-pink-400" },
+    emerald: { badge: "bg-blue-500/15 text-blue-300 border-blue-400/35", border: "hover:border-blue-400" },
+    gold: { badge: "bg-amber-500/15 text-amber-300 border-amber-400/35", border: "hover:border-amber-400" },
+    violet: { badge: "bg-indigo-500/15 text-indigo-300 border-indigo-400/35", border: "hover:border-indigo-400" },
+    purple: { badge: "bg-pink-500/15 text-pink-300 border-pink-400/35", border: "hover:border-pink-400" },
   };
 
   const handled = ["ecell", "iic", "edclub", "rndclub"];
@@ -229,7 +229,7 @@ const Dashboard = () => {
   const statusBadge = (status: string) => {
     if (status === "approved") {
       return (
-        <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50">
+        <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/20">
           <CheckCircle2 className="h-3 w-3 mr-1" />
           Approved
         </Badge>
@@ -246,7 +246,7 @@ const Dashboard = () => {
     }
 
     return (
-      <Badge className="bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-50">
+      <Badge className="bg-amber-500/15 text-amber-300 border border-amber-400/35 hover:bg-amber-500/20">
         <Clock className="h-3 w-3 mr-1" />
         Pending
       </Badge>
@@ -294,7 +294,7 @@ const Dashboard = () => {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl border border-border bg-white p-6 md:p-7 shadow-sm"
+          className="rounded-2xl border border-border bg-card p-6 md:p-7 shadow-sm"
         >
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start sm:items-center gap-4 min-w-0">
@@ -332,7 +332,7 @@ const Dashboard = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <Button asChild variant="outline" size="sm" className="bg-white">
+              <Button asChild variant="outline" size="sm" className="bg-secondary/60 border-border text-foreground">
                 <Link to="/profile">Edit Profile</Link>
               </Button>
               {showExecutiveWorkspace && (
@@ -379,7 +379,7 @@ const Dashboard = () => {
 
         {/* REVOKED NOTICE */}
         {execRevoked && (
-          <div className="rounded-2xl border border-destructive/30 bg-red-50/80 p-5 flex items-start gap-3">
+          <div className="rounded-2xl border border-destructive/40 bg-destructive/15 p-5 flex items-start gap-3">
             <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-destructive/10 text-destructive">
               <AlertTriangle className="h-5 w-5" />
             </div>
@@ -394,7 +394,7 @@ const Dashboard = () => {
 
         {/* TABBED WORKSPACE NAVIGATION */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="h-auto w-full sm:w-auto flex-wrap justify-start gap-1 rounded-2xl border border-border bg-white p-1.5 shadow-sm">
+          <TabsList className="h-auto w-full sm:w-auto flex-wrap justify-start gap-1 rounded-2xl border border-border bg-card p-1.5 shadow-sm">
             {showExecutiveWorkspace && (
               <TabsTrigger
                 value="workspace"
@@ -473,21 +473,21 @@ const Dashboard = () => {
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   <Link
                     to="/events/new"
-                    className="group flex items-center gap-3 rounded-xl border border-amber-200/80 bg-white px-3.5 py-2.5 shadow-xs hover:border-amber-400 hover:bg-amber-50/30 hover:shadow-sm hover:-translate-y-0.5 transition-all"
+                    className="group flex items-center gap-3 rounded-xl border border-amber-400/35 bg-card px-3.5 py-2.5 shadow-sm hover:border-amber-400 hover:bg-amber-500/10 hover:-translate-y-0.5 transition-all"
                   >
-                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700">
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-500/15 text-amber-300">
                       <Plus className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <span className="text-xs sm:text-[13px] font-bold text-foreground truncate">Create New Event</span>
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-800 shrink-0">
+                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-300 shrink-0">
                           New
                         </span>
                       </div>
                       <p className="text-[11px] text-muted-foreground truncate">Workshop, talk or competition</p>
                     </div>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-700" />
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-300" />
                   </Link>
 
                   {visibleCep.map((b) => {
@@ -522,7 +522,7 @@ const Dashboard = () => {
                         href={b.to}
                         target="_blank"
                         rel="noreferrer"
-                        className={`group flex items-center gap-3 rounded-xl border border-border/90 bg-white px-3.5 py-2.5 shadow-xs hover:shadow-sm hover:-translate-y-0.5 transition-all ${b.accentBorder}`}
+                        className={`group flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm hover:-translate-y-0.5 transition-all ${b.accentBorder}`}
                       >
                         {inner}
                       </a>
@@ -530,7 +530,7 @@ const Dashboard = () => {
                       <Link
                         key={b.to}
                         to={b.to}
-                        className={`group flex items-center gap-3 rounded-xl border border-border/90 bg-white px-3.5 py-2.5 shadow-xs hover:shadow-sm hover:-translate-y-0.5 transition-all ${b.accentBorder}`}
+                        className={`group flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm hover:-translate-y-0.5 transition-all ${b.accentBorder}`}
                       >
                         {inner}
                       </Link>
@@ -540,24 +540,24 @@ const Dashboard = () => {
                   <button
                     type="button"
                     onClick={() => setActiveTab("duty-leave")}
-                    className="group flex items-center gap-3 rounded-xl border border-border/90 bg-white px-3.5 py-2.5 text-left shadow-xs hover:border-emerald-300 hover:bg-emerald-50/25 hover:shadow-sm hover:-translate-y-0.5 transition-all"
+                    className="group flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 text-left shadow-sm hover:border-sky-400/60 hover:bg-sky-500/10 hover:-translate-y-0.5 transition-all"
                   >
-                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-700">
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-sky-500/15 text-sky-300">
                       <FileText className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <span className="block text-xs sm:text-[13px] font-bold text-foreground truncate">Duty Leave Forms</span>
                       <p className="text-[11px] text-muted-foreground truncate">Generate class-wise A4 sheets</p>
                     </div>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-700" />
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-sky-300" />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setActiveTab("participants")}
-                    className="group flex items-center gap-3 rounded-xl border border-border/90 bg-white px-3.5 py-2.5 text-left shadow-xs hover:border-primary/40 hover:bg-primary/5 hover:shadow-sm hover:-translate-y-0.5 transition-all"
+                    className="group flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 text-left shadow-sm hover:border-primary/50 hover:bg-primary/10 hover:-translate-y-0.5 transition-all"
                   >
-                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary">
                       <Users className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -570,21 +570,21 @@ const Dashboard = () => {
                   <button
                     type="button"
                     onClick={() => setActiveTab("certificates")}
-                    className="group flex items-center gap-3 rounded-xl border border-border/90 bg-white px-3.5 py-2.5 text-left shadow-xs hover:border-amber-300 hover:bg-amber-50/25 hover:shadow-sm hover:-translate-y-0.5 transition-all"
+                    className="group flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 text-left shadow-sm hover:border-amber-400/60 hover:bg-amber-500/10 hover:-translate-y-0.5 transition-all"
                   >
-                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700">
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-500/15 text-amber-300">
                       <Award className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <span className="block text-xs sm:text-[13px] font-bold text-foreground truncate">Certificates</span>
                       <p className="text-[11px] text-muted-foreground truncate">Design &amp; export PDF/PNG</p>
                     </div>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-700" />
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-300" />
                   </button>
 
                   <a
                     href="#my-events"
-                    className="group flex items-center gap-3 rounded-xl border border-border/90 bg-white px-3.5 py-2.5 shadow-xs hover:border-primary/40 hover:bg-primary/5 hover:shadow-sm hover:-translate-y-0.5 transition-all"
+                    className="group flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm hover:border-primary/50 hover:bg-primary/10 hover:-translate-y-0.5 transition-all"
                   >
                     <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-secondary text-foreground">
                       <Calendar className="h-4 w-4" />
@@ -627,7 +627,7 @@ const Dashboard = () => {
 
                   {isFinanceHead && (
                     <div className="glass-card rounded-2xl p-5 flex items-center gap-4">
-                      <div className="h-12 w-12 shrink-0 rounded-xl bg-amber-100 text-amber-700 grid place-items-center">
+                      <div className="h-12 w-12 shrink-0 rounded-xl bg-amber-500/15 text-amber-300 grid place-items-center">
                         <IndianRupee className="h-5 w-5" />
                       </div>
                       <div className="min-w-0">
@@ -768,7 +768,7 @@ const Dashboard = () => {
                           key={c.key}
                           asChild
                           variant="outline"
-                          className="h-auto justify-between rounded-xl bg-white py-3 px-4 border-border hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+                          className="h-auto justify-between rounded-xl bg-card py-3 px-4 border-border hover:border-primary/50 hover:bg-primary/10 hover:text-primary"
                         >
                           {c.site_url ? (
                             <a href={c.site_url} target="_blank" rel="noreferrer">
@@ -853,7 +853,7 @@ const Dashboard = () => {
                     key={c.key}
                     asChild
                     variant="outline"
-                    className="h-auto justify-between rounded-2xl bg-white py-4 px-5 border-border hover:border-primary/40 hover:bg-primary/5 hover:text-primary shadow-sm"
+                    className="h-auto justify-between rounded-2xl bg-card py-4 px-5 border-border hover:border-primary/50 hover:bg-primary/10 hover:text-primary shadow-sm"
                   >
                     <Link to={`/execom/${c.key}`}>
                       <span className="flex items-center gap-3 font-semibold">
@@ -928,12 +928,12 @@ const EventCard = ({
       </div>
 
       <div className="mt-auto pt-4 border-t border-border/60 flex flex-wrap gap-2">
-        <Button asChild size="sm" variant="outline" className="bg-white h-8 px-3 text-xs">
+        <Button asChild size="sm" variant="outline" className="bg-secondary/60 h-8 px-3 text-xs">
           <Link to={`/events/${e.slug ?? e.id}`}>View</Link>
         </Button>
 
         {manage && (
-          <Button asChild size="sm" className="bg-primary/10 text-primary hover:bg-primary/20 h-8 px-3 text-xs border-0 shadow-none">
+          <Button asChild size="sm" className="bg-primary/15 text-primary hover:bg-primary/25 h-8 px-3 text-xs border-0 shadow-none">
             <Link to={`/events/${e.id}/manage`}>Manage</Link>
           </Button>
         )}
@@ -943,7 +943,7 @@ const EventCard = ({
             asChild
             size="sm"
             variant="outline"
-            className="h-8 px-3 text-xs border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100"
+            className="h-8 px-3 text-xs border-sky-400/35 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25"
           >
             <Link to={`/events/${e.id}/coordinator`}>
               <Users className="h-3.5 w-3.5 mr-1" />

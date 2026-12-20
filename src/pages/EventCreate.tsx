@@ -181,16 +181,16 @@ const EventCreate = () => {
           <h1 className="mt-1 text-3xl font-bold text-foreground">Create <span className="text-gradient-emerald">Event</span></h1>
         </div>
         {!isApprovedExecutive ? (
-          <div className="mt-4 rounded-xl border border-destructive/30 bg-red-50/80 p-4 text-sm text-destructive">
+          <div className="mt-4 rounded-xl border border-destructive/40 bg-destructive/15 p-4 text-sm text-destructive">
             Your executive application must be approved before you can create events.
           </div>
         ) : (
-          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/80 p-4 text-sm text-amber-900">
+          <div className="mt-4 rounded-xl border border-amber-400/35 bg-amber-500/15 p-4 text-sm text-amber-200">
             Your event will be saved as <span className="font-semibold">pending</span>. An admin or co-admin will review and publish it.
           </div>
         )}
 
-        <form onSubmit={submit} className="mt-6 rounded-2xl border border-border bg-white shadow-sm p-6 md:p-8 space-y-5">
+        <form onSubmit={submit} className="mt-6 rounded-2xl border border-border bg-card shadow-sm p-6 md:p-8 space-y-5">
           <div><Label>Event name</Label><Input value={form.name} onChange={(e) => set("name", e.target.value)} required /></div>
           <div><Label>Description</Label><Textarea rows={4} value={form.description} onChange={(e) => set("description", e.target.value)} /></div>
 

@@ -95,7 +95,7 @@ export const ExecomMembers = () => {
           Object.values(g.heads).reduce((s, h) => s + (h.head ? 1 : 0) + h.members.length, 0);
         return (
           <Collapsible key={c} defaultOpen>
-            <div className="rounded-2xl border border-border bg-white shadow-sm overflow-hidden">
+            <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
               <CollapsibleTrigger className="w-full px-5 py-4 flex items-center justify-between hover:bg-secondary/40 transition-smooth">
                 <div className="flex items-center gap-3">
                   <Badge className="bg-gradient-emerald text-primary-foreground">{c}</Badge>

@@ -176,7 +176,7 @@ const EventDetails = () => {
     <Layout>
       <div className="container py-10 max-w-3xl">
         <BackButton />
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border border-border bg-white shadow-elevated overflow-hidden">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border border-border bg-card shadow-elevated overflow-hidden">
           {event.poster_url && (
             <div className="bg-secondary/40 border-b border-border/60">
               <img src={event.poster_url} alt={event.name} className="w-full max-h-[440px] object-cover" />
@@ -274,7 +274,7 @@ const EventDetails = () => {
         </motion.div>
 
         {/* Registration */}
-        <div className="mt-8 rounded-3xl border border-border bg-white shadow-sm p-6 md:p-8">
+        <div className="mt-8 rounded-3xl border border-border bg-card shadow-sm p-6 md:p-8">
           <h2 className="text-xl font-semibold flex items-center gap-2">
             Register
             {event.registration_mode === "external" && (

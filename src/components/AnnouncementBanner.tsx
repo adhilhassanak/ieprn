@@ -23,20 +23,20 @@ export const AnnouncementBanner = () => {
 
   const styles: Record<string, { wrap: string; iconWrap: string; icon: any; iconColor: string }> = {
     urgent: {
-      wrap: "border-destructive/30 bg-red-50/90",
-      iconWrap: "bg-destructive/10 text-destructive",
+      wrap: "border-destructive/40 bg-destructive/15",
+      iconWrap: "bg-destructive/20 text-destructive",
       icon: AlertTriangle,
       iconColor: "text-destructive",
     },
     recruitment: {
-      wrap: "border-gold/35 bg-amber-50/90",
-      iconWrap: "bg-gold/15 text-gold",
+      wrap: "border-gold/40 bg-gold/15",
+      iconWrap: "bg-gold/20 text-gold",
       icon: Sparkles,
       iconColor: "text-gold",
     },
     notice: {
-      wrap: "border-primary/25 bg-indigo-50/80",
-      iconWrap: "bg-primary/10 text-primary",
+      wrap: "border-primary/35 bg-primary/15",
+      iconWrap: "bg-primary/20 text-primary",
       icon: Megaphone,
       iconColor: "text-primary",
     },

@@ -246,7 +246,7 @@ const Coordinator = () => {
         ) : (
           <>
             {/* HEADER */}
-            <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
+            <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <div className="text-xs font-semibold uppercase tracking-wider text-gold">
@@ -273,13 +273,13 @@ const Coordinator = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button asChild size="sm" variant="outline" className="bg-white">
+                  <Button asChild size="sm" variant="outline" className="bg-secondary/60">
                     <Link to={`/events/${event.slug ?? event.id}`}>
                       <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
                       Event Page
                     </Link>
                   </Button>
-                  <Button asChild size="sm" variant="outline" className="bg-white">
+                  <Button asChild size="sm" variant="outline" className="bg-secondary/60">
                     <Link to="/dashboard">Go to Duty Leave</Link>
                   </Button>
                 </div>
@@ -291,7 +291,7 @@ const Coordinator = () => {
                     <Users className="h-3.5 w-3.5 mr-1 text-primary" />
                     {participants.length} Registered
                   </Badge>
-                  <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50 text-xs font-semibold">
+                  <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/20 text-xs font-semibold">
                     <UserCheck className="h-3.5 w-3.5 mr-1" />
                     {presentCount} Marked Present (Eligible for Duty Leave)
                   </Badge>
@@ -300,15 +300,15 @@ const Coordinator = () => {
             </div>
 
             {/* PARTICIPANTS & ATTENDANCE TABLE */}
-            <div className="rounded-2xl border border-border bg-white shadow-sm overflow-hidden">
-              <div className="p-4 sm:p-5 border-b border-border flex flex-wrap items-center justify-between gap-3 bg-secondary/30">
+            <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
+              <div className="p-4 sm:p-5 border-b border-border flex flex-wrap items-center justify-between gap-3 bg-secondary/40">
                 <div className="relative flex-1 min-w-[210px] max-w-sm">
                   <Search className="h-4 w-4 absolute left-3 top-2.5 text-muted-foreground" />
                   <Input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search name, email, phone, sem..."
-                    className="h-9 pl-9 bg-white text-xs"
+                    className="h-9 pl-9 bg-background text-xs"
                   />
                 </div>
 
@@ -319,7 +319,7 @@ const Coordinator = () => {
                     variant="outline"
                     disabled={markingAll || participants.length === 0}
                     onClick={() => void markAllPresent(true)}
-                    className="h-9 bg-white text-xs font-semibold border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                    className="h-9 bg-emerald-500/15 text-xs font-semibold border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/25"
                   >
                     {markingAll ? (
                       <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
@@ -334,7 +334,7 @@ const Coordinator = () => {
                     variant="outline"
                     disabled={participants.length === 0}
                     onClick={downloadCsv}
-                    className="h-9 bg-white text-xs font-semibold"
+                    className="h-9 bg-secondary/60 text-xs font-semibold"
                   >
                     <Download className="h-3.5 w-3.5 mr-1.5" />
                     Export CSV
@@ -400,7 +400,7 @@ const Coordinator = () => {
                                 className={`h-8 px-3 text-xs font-semibold ${
                                   isPresent
                                     ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                                    : "bg-white text-muted-foreground hover:text-foreground"
+                                    : "bg-secondary/60 text-muted-foreground hover:text-foreground"
                                 }`}
                               >
                                 {busy ? (
@@ -419,7 +419,7 @@ const Coordinator = () => {
                                 disabled={deleting || busy}
                                 onClick={() => void deleteParticipant(p)}
                                 title={`Delete ${p.full_name}`}
-                                className="h-8 px-2.5 bg-white text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                                className="h-8 px-2.5 bg-secondary/60 text-destructive border-destructive/30 hover:bg-destructive/15 hover:text-destructive"
                               >
                                 {deleting ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

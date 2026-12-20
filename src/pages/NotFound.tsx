@@ -14,7 +14,7 @@ const NotFound = () => {
   return (
     <Layout>
       <div className="container py-20 flex items-center justify-center">
-        <div className="rounded-3xl border border-border bg-white p-10 text-center shadow-elevated max-w-md w-full">
+        <div className="rounded-3xl border border-border bg-card p-10 text-center shadow-elevated max-w-md w-full">
           <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary font-bold text-lg mb-4">
             404
           </div>

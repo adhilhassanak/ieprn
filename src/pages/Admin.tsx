@@ -320,7 +320,7 @@ const Admin = () => {
         {/* FROZEN TOP-TO-BOTTOM LEFT MENUBAR (DESKTOP) */}
         <aside
           aria-label="Admin sections"
-          className="border-b border-border bg-white/95 backdrop-blur-md p-3 lg:fixed lg:top-16 lg:left-0 lg:bottom-0 lg:w-64 lg:border-b-0 lg:border-r lg:overflow-y-auto lg:p-4 z-30"
+          className="border-b border-border bg-background/95 backdrop-blur-md p-3 lg:fixed lg:top-16 lg:left-0 lg:bottom-0 lg:w-64 lg:border-b-0 lg:border-r lg:overflow-y-auto lg:p-4 z-30"
         >
           <div className="mb-2 flex items-center justify-between gap-2 lg:mb-3">
             <span className="hidden lg:inline px-2.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -333,7 +333,7 @@ const Admin = () => {
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? "Close admin menu" : "Open admin menu"}
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="h-9 w-full justify-between bg-white lg:hidden"
+              className="h-9 w-full justify-between bg-card lg:hidden"
             >
               <span className="flex items-center gap-2 truncate font-medium">
                 <Menu className="h-4 w-4 text-primary" />
@@ -407,7 +407,7 @@ const Admin = () => {
           <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 md:py-8 max-w-6xl w-full mx-auto space-y-6">
             <div>
               <BackButton />
-              <div className="rounded-2xl border border-border bg-white p-6 shadow-sm">
+              <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
@@ -421,7 +421,7 @@ const Admin = () => {
                       Manage applications, campus events, community content, and portal settings.
                     </p>
                   </div>
-                  <Button variant="outline" size="sm" onClick={load} disabled={refreshing} className="bg-white">
+                  <Button variant="outline" size="sm" onClick={load} disabled={refreshing} className="bg-secondary/60">
                     <RefreshCw className={`h-4 w-4 mr-1.5 ${refreshing ? "animate-spin" : ""}`} />
                     Refresh Data
                   </Button>
@@ -440,7 +440,7 @@ const Admin = () => {
 
             <section aria-label="Selected admin section" className="min-w-0 space-y-5">
               {/* SECTION HEADER BAR */}
-              <div className="rounded-2xl border border-border bg-white px-5 py-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-2xl border border-border bg-card px-5 py-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
                   <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary">
                     <activeTabMeta.icon className="h-4 w-4" />
@@ -454,7 +454,7 @@ const Admin = () => {
 
               {/* APPLICATIONS */}
               <TabsContent value="regs" className="mt-0 space-y-4">
-                <div className="rounded-2xl border border-border bg-white p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div className="rounded-2xl border border-border bg-card p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
                   <div className="relative flex-1 min-w-[220px] max-w-md">
                     <Search className="h-4 w-4 absolute left-3 top-3 text-muted-foreground" />
                     <Input
@@ -502,7 +502,7 @@ const Admin = () => {
                       <div className="flex-1 min-w-[220px]">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-semibold text-foreground">{r.full_name}</span>
-                          <Badge variant="outline" className="text-xs bg-white">{r.community}</Badge>
+                          <Badge variant="outline" className="text-xs bg-secondary/60">{r.community}</Badge>
                           <StatusPill status={r.status} />
                         </div>
                         <div className="text-xs text-muted-foreground mt-1">
@@ -519,7 +519,7 @@ const Admin = () => {
                             size="sm"
                             variant="outline"
                             onClick={() => updateStatus(r, "approved")}
-                            className="border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                            className="border-emerald-400/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
                             title="Approve"
                           >
                             <CheckCircle2 className="h-4 w-4 mr-1" />
@@ -531,7 +531,7 @@ const Admin = () => {
                             size="sm"
                             variant="outline"
                             onClick={() => updateStatus(r, "rejected")}
-                            className="bg-white hover:bg-red-50 hover:text-destructive hover:border-destructive/40"
+                            className="bg-secondary/60 hover:bg-destructive/15 hover:text-destructive hover:border-destructive/40"
                             title="Reject"
                           >
                             <XCircle className="h-4 w-4" />
@@ -544,7 +544,7 @@ const Admin = () => {
                             setEditing(r);
                             setEditOpen(true);
                           }}
-                          className="bg-white"
+                          className="bg-secondary/60"
                           title="Edit"
                         >
                           <Pencil className="h-4 w-4" />
@@ -571,7 +571,7 @@ const Admin = () => {
 
               {/* EVENTS */}
               <TabsContent value="events" className="mt-0 space-y-4">
-                <div className="rounded-2xl border border-border bg-white px-5 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <div className="rounded-2xl border border-border bg-card px-5 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span>
                     Showing <strong className="text-foreground">{events.length}</strong> events ·{" "}
                     <strong className="text-foreground">{totalParticipants}</strong> total participants
@@ -597,10 +597,10 @@ const Admin = () => {
                       <div className="flex-1 min-w-[220px]">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-semibold text-foreground">{e.name}</span>
-                          <Badge variant="outline" className="text-xs bg-white">{e.community}</Badge>
+                          <Badge variant="outline" className="text-xs bg-secondary/60">{e.community}</Badge>
                           <Badge variant="secondary" className="text-xs capitalize">{e.status}</Badge>
                           {isEventRegistrationOpen(e) && (
-                            <Badge className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50">
+                            <Badge className="text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/20">
                               Reg Open
                             </Badge>
                           )}
@@ -616,19 +616,19 @@ const Admin = () => {
                             size="sm"
                             variant="outline"
                             onClick={() => approveEvent(e)}
-                            className="border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                            className="border-emerald-400/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
                           >
                             <CheckCircle2 className="h-4 w-4 mr-1" />
                             Approve
                           </Button>
                         )}
                         {e.status !== "cancelled" && e.status !== "published" && (
-                          <Button size="sm" variant="outline" onClick={() => rejectEvent(e.id)} className="bg-white">
+                          <Button size="sm" variant="outline" onClick={() => rejectEvent(e.id)} className="bg-secondary/60">
                             <XCircle className="h-4 w-4 mr-1" />
                             Reject
                           </Button>
                         )}
-                        <Button asChild size="sm" variant="outline" className="bg-white">
+                        <Button asChild size="sm" variant="outline" className="bg-secondary/60">
                           <Link to={`/events/${e.id}/manage`}>Manage</Link>
                         </Button>
                         <Button
@@ -670,7 +670,7 @@ const Admin = () => {
                     <div>
                       <Label className="text-xs text-muted-foreground">Community</Label>
                       <Select value={coAdminCommunity} onValueChange={setCoAdminCommunity}>
-                        <SelectTrigger className="mt-1 bg-white">
+                        <SelectTrigger className="mt-1 bg-secondary/60">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -731,7 +731,7 @@ const Admin = () => {
                       const p = profileMap[r.user_id];
                       return (
                         <div key={r.id} className="rounded-xl border border-border bg-secondary/20 p-3 flex flex-wrap items-center gap-3">
-                          <Badge variant="outline" className="capitalize bg-white">
+                          <Badge variant="outline" className="capitalize bg-secondary/60">
                             {r.role.replace("_", " ")}
                           </Badge>
                           <div className="text-sm flex-1 min-w-[200px]">
@@ -764,7 +764,7 @@ const Admin = () => {
                     <div>
                       <Label className="text-xs text-muted-foreground">Community</Label>
                       <Select value={newPos.community} onValueChange={(v) => setNewPos({ ...newPos, community: v })}>
-                        <SelectTrigger className="mt-1 bg-white">
+                        <SelectTrigger className="mt-1 bg-secondary/60">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -836,7 +836,7 @@ const Admin = () => {
                               const next = Math.max(1, parseInt(e.target.value || "1", 10));
                               await supabase.from("positions_needed").update({ max_count: next }).eq("id", p.id);
                             }}
-                            className="w-20 bg-white"
+                            className="w-20 bg-secondary/60"
                           />
                         </div>
                         <Switch checked={p.is_active} onCheckedChange={() => togglePosition(p)} />
@@ -966,7 +966,7 @@ const Admin = () => {
                                 setSettings({ ...settings, primary_color: e.target.value });
                                 applyTheme(e.target.value, settings.accent_color);
                               }}
-                              className="h-10 w-12 rounded-lg border border-border cursor-pointer bg-white p-0.5"
+                              className="h-10 w-12 rounded-lg border border-border cursor-pointer bg-secondary/60 p-0.5"
                             />
                             <Input
                               value={settings.primary_color}
@@ -986,7 +986,7 @@ const Admin = () => {
                                 setSettings({ ...settings, accent_color: e.target.value });
                                 applyTheme(settings.primary_color, e.target.value);
                               }}
-                              className="h-10 w-12 rounded-lg border border-border cursor-pointer bg-white p-0.5"
+                              className="h-10 w-12 rounded-lg border border-border cursor-pointer bg-secondary/60 p-0.5"
                             />
                             <Input
                               value={settings.accent_color}
@@ -1019,7 +1019,7 @@ const Admin = () => {
                                     gradientTo: next.gradient_to,
                                   });
                                 }}
-                                className="h-10 w-12 rounded-lg border border-border cursor-pointer bg-white p-0.5"
+                                className="h-10 w-12 rounded-lg border border-border cursor-pointer bg-secondary/60 p-0.5"
                               />
                               <Input
                                 value={settings[key] ?? fallback}
@@ -1094,7 +1094,7 @@ const Admin = () => {
                       <div className="space-y-1">
                         <h3 className="font-semibold text-sm text-foreground">ExeCom Registration by Community</h3>
                         <p className="text-xs text-muted-foreground">Open or close ExeCom applications per community.</p>
-                        <div className="mt-3 divide-y divide-border rounded-xl border border-border bg-white px-4">
+                        <div className="mt-3 divide-y divide-border rounded-xl border border-border bg-card px-4">
                           {COMMUNITY_LIST.map((c) => {
                             const cmap = (settings.community_registration ?? {}) as Record<string, boolean>;
                             const open = cmap[c.short] ?? true;
@@ -1168,8 +1168,8 @@ const Stat = ({
         accent === "gold"
           ? "bg-amber-100 text-amber-700"
           : accent === "emerald"
-          ? "bg-emerald-100 text-emerald-700"
-          : "bg-primary/10 text-primary"
+          ? "bg-emerald-500/15 text-emerald-300"
+          : "bg-primary/15 text-primary"
       }`}
     >
       <Icon className="h-4 w-4" />
@@ -1180,7 +1180,7 @@ const Stat = ({
 const StatusPill = ({ status }: { status: string }) => {
   if (status === "approved") {
     return (
-      <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50">
+      <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/20">
         <CheckCircle2 className="h-3 w-3 mr-1" />
         Approved
       </Badge>
@@ -1195,7 +1195,7 @@ const StatusPill = ({ status }: { status: string }) => {
     );
   }
   return (
-    <Badge className="bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-50">
+    <Badge className="bg-amber-500/15 text-amber-300 border border-amber-400/35 hover:bg-amber-500/20">
       <Clock className="h-3 w-3 mr-1" />
       Pending
     </Badge>

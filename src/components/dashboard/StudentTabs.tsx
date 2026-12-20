@@ -81,7 +81,7 @@ export const StudentTabs = () => {
 
   return (
     <Tabs defaultValue="registered">
-      <TabsList className="h-auto flex-wrap justify-start gap-1 rounded-xl border border-border bg-white p-1.5 shadow-sm">
+      <TabsList className="h-auto flex-wrap justify-start gap-1 rounded-xl border border-border bg-card p-1.5 shadow-sm">
         <TabsTrigger
           value="registered"
           className="rounded-lg px-3.5 py-2 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
@@ -148,7 +148,7 @@ const EventGrid = ({ events, empty, badge }: { events: Event[]; empty: string; b
               {e.community}
             </span>
             {badge === "present" && (
-              <Badge className="ml-auto bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50">
+              <Badge className="ml-auto bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/20">
                 <CheckCircle2 className="h-3 w-3 mr-1" />Present
               </Badge>
             )}
@@ -175,7 +175,7 @@ const EventGrid = ({ events, empty, badge }: { events: Event[]; empty: string; b
             </p>
           )}
           <div className="mt-auto pt-4">
-            <Button asChild size="sm" variant="outline" className="w-full bg-white h-8 text-xs">
+            <Button asChild size="sm" variant="outline" className="w-full bg-secondary/60 h-8 text-xs">
               <Link to={`/events/${e.slug ?? e.id}`}>
                 View Event <ArrowRight className="ml-1.5 h-3 w-3" />
               </Link>

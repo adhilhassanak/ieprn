@@ -256,7 +256,7 @@ const EventManage = () => {
         </div>
 
         {canEdit && (
-          <form onSubmit={save} className="mt-6 rounded-2xl border border-border bg-white shadow-sm p-6 space-y-4">
+          <form onSubmit={save} className="mt-6 rounded-2xl border border-border bg-card shadow-sm p-6 space-y-4">
             <h2 className="text-lg font-semibold">Edit details</h2>
             <div><Label>Name</Label><Input value={event.name} onChange={(e) => setEvent({ ...event, name: e.target.value })} /></div>
             <div><Label>Description</Label><Textarea rows={3} value={event.description ?? ""} onChange={(e) => setEvent({ ...event, description: e.target.value })} /></div>
@@ -399,7 +399,7 @@ const EventManage = () => {
 
         {/* Poster & brochure management (admin + coordinators) */}
         {canEdit && (
-          <section className="mt-8 rounded-2xl border border-border bg-white shadow-sm p-6">
+          <section className="mt-8 rounded-2xl border border-border bg-card shadow-sm p-6">
             <h2 className="text-lg font-semibold">Event files</h2>
             <p className="text-xs text-muted-foreground mt-1">Only admin and event coordinators can upload, replace or delete.</p>
             <div className="mt-4 grid md:grid-cols-2 gap-4">
@@ -426,7 +426,7 @@ const EventManage = () => {
 
 
         {/* Registered count override (admin or assigned coordinator) */}
-        <section className="mt-8 rounded-2xl border border-border bg-white shadow-sm p-6">
+        <section className="mt-8 rounded-2xl border border-border bg-card shadow-sm p-6">
           <h2 className="text-lg font-semibold">Registered student count</h2>
           <div className="mt-3 grid sm:grid-cols-2 gap-4">
             <div className="rounded-xl border border-border/60 p-4">
@@ -490,7 +490,7 @@ const EventManage = () => {
         </section>
 
         {canEdit && (event.registration_mode ?? "internal") === "internal" && (
-          <section className="mt-8 rounded-2xl border border-border bg-white shadow-sm p-6">
+          <section className="mt-8 rounded-2xl border border-border bg-card shadow-sm p-6">
             <h2 className="text-lg font-semibold">Registration questions</h2>
             <p className="text-xs text-muted-foreground mb-3">If you add questions, people registering see only these questions.</p>
             <QuestionBuilder value={questions} onChange={setQuestions} />
@@ -499,10 +499,10 @@ const EventManage = () => {
         )}
 
         {/* Participants + attendance */}
-        <section className="mt-8 rounded-2xl border border-border bg-white shadow-sm p-6">
+        <section className="mt-8 rounded-2xl border border-border bg-card shadow-sm p-6">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <h2 className="text-lg font-semibold">Participants &amp; attendance ({participants.length})</h2>
-            <Button size="sm" variant="outline" disabled={participants.length === 0} onClick={downloadCsv} className="bg-white"><Download className="h-4 w-4 mr-1" /> Download CSV</Button>
+            <Button size="sm" variant="outline" disabled={participants.length === 0} onClick={downloadCsv} className="bg-secondary/60"><Download className="h-4 w-4 mr-1" /> Download CSV</Button>
           </div>
           <div className="mt-4 overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-sm">
