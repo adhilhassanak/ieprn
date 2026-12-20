@@ -1,21 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 import {
   askAssistant,
+  clearAiConfig,
+  getSavedAiConfig,
+  saveAiConfig,
+  verifyAiProviderKey,
+  type AiProviderMode,
   type AssistantActionLink,
   type ChatMessage,
 } from "@/lib/localAi";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   ArrowRight,
   Bot,
   Check,
+  CheckCircle2,
   Copy,
   Download,
+  ExternalLink,
   Loader2,
   RotateCcw,
   Send,
+  Settings2,
   X,
 } from "lucide-react";
 import { jsPDF } from "jspdf";
@@ -28,29 +38,49 @@ const QUICK = [
 ];
 
 function downloadPdf(text: string) {
+  const cleanText = text
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .trim();
+
   const doc = new jsPDF({ unit: "pt", format: "a4" });
-  doc.setFont("times", "normal");
-  doc.setFontSize(12);
-  const lines = doc.splitTextToSize(text.trim(), 515);
-  let y = 60;
-  for (const l of lines) {
-    if (y > 790) {
-      doc.addPage();
-      y = 60;
+  const marginX = 56;
+  const maxWidth = 595 - marginX * 2;
+  let y = 58;
+
+  const lines = cleanText.split("\n");
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      y += 10;
+      continue;
     }
-    doc.text(l, 40, y);
-    y += 18;
+
+    const isHeading = /^(COLLEGE OF ENGINEERING|Subject:|NOTICE:|From,|To,|Respected|Date:)/i.test(
+      trimmed
+    );
+    doc.setFont("times", isHeading ? "bold" : "normal");
+    doc.setFontSize(isHeading && /^COLLEGE OF ENGINEERING/i.test(trimmed) ? 13 : 11.5);
+
+    const wrapped = doc.splitTextToSize(trimmed, maxWidth);
+    for (const wLine of wrapped) {
+      if (y > 780) {
+        doc.addPage();
+        y = 58;
+      }
+      doc.text(wLine, marginX, y);
+      y += 16.5;
+    }
   }
-  doc.save("request.pdf");
+  doc.save("official_request.pdf");
 }
 
 function renderInlineFormatted(text: string) {
-  // Turn **bold** and `code` into clean styled spans without raw markdown characters
   const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
   return tokens.map((tok, i) => {
     if (tok.startsWith("**") && tok.endsWith("**") && tok.length > 4) {
       return (
-        <strong key={i} className="font-semibold text-foreground">
+        <strong key={i} className="font-semibold text-slate-900">
           {tok.slice(2, -2)}
         </strong>
       );
@@ -130,7 +160,7 @@ function Bubble({
   m,
   onNavigate,
 }: {
-  m: ChatMessage;
+  m: ChatMessage & { note?: string };
   onNavigate: (to: string) => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -160,18 +190,24 @@ function Bubble({
 
   return (
     <div className="mr-auto max-w-[94%] rounded-2xl rounded-bl-sm border border-slate-200 bg-white p-3.5 shadow-sm space-y-2.5">
+      {m.note && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-800">
+          {m.note}
+        </div>
+      )}
+
       {parts.map((p, i) =>
         i % 2 === 1 ? (
           <div
             key={i}
-            className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-slate-900"
+            className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 text-slate-900"
           >
-            <div className="font-serif text-[12.5px] leading-relaxed whitespace-pre-wrap">
+            <div className="font-serif text-[12px] leading-relaxed whitespace-pre-wrap">
               {p.trim()}
             </div>
             <Button
               size="sm"
-              className="mt-2.5 h-8 bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold"
+              className="mt-3 h-8 bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold"
               onClick={() => downloadPdf(p)}
             >
               <Download className="h-3.5 w-3.5 mr-1.5" />
@@ -229,14 +265,32 @@ function Bubble({
 }
 
 export function AiAssistant() {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
-  const [msgs, setMsgs] = useState<ChatMessage[]>([]);
+  const [msgs, setMsgs] = useState<Array<ChatMessage & { note?: string }>>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const initialCfg = getSavedAiConfig();
+  const [provider, setProvider] = useState<AiProviderMode>(initialCfg.provider);
+  const [accountEmail, setAccountEmail] = useState<string>(
+    initialCfg.email || user?.email || ""
+  );
+  const [geminiKey, setGeminiKey] = useState<string>(initialCfg.geminiKey);
+  const [openaiKey, setOpenaiKey] = useState<string>(initialCfg.openaiKey);
+  const [showSettings, setShowSettings] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (user?.email && !accountEmail) {
+      setAccountEmail(user.email);
+    }
+  }, [user?.email]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -246,21 +300,73 @@ export function AiAssistant() {
 
   const handleNavigate = (to: string) => {
     navigate(to);
-    setOpen(false);
+  };
+
+  const handleSaveAccount = async () => {
+    if (provider === "auto") {
+      saveAiConfig({ provider: "auto", email: accountEmail, geminiKey, openaiKey });
+      setStatusMsg({ ok: true, text: "Using automatic IEprn AI (no login required)." });
+      window.setTimeout(() => setShowSettings(false), 700);
+      return;
+    }
+
+    if (accountEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(accountEmail.trim())) {
+      setStatusMsg({ ok: false, text: "Enter a valid Gmail / account email." });
+      return;
+    }
+
+    const activeKey = provider === "gemini" ? geminiKey : openaiKey;
+    setVerifying(true);
+    setStatusMsg(null);
+    const check = await verifyAiProviderKey(provider, activeKey);
+    setVerifying(false);
+
+    if (!check.ok) {
+      setStatusMsg({ ok: false, text: check.error || "Connection check failed." });
+      return;
+    }
+
+    saveAiConfig({ provider, email: accountEmail, geminiKey, openaiKey });
+    setStatusMsg({
+      ok: true,
+      text: `Connected ${provider === "gemini" ? "Google Gemini" : "ChatGPT"} (${check.model})${
+        accountEmail.trim() ? ` as ${accountEmail.trim()}` : ""
+      }!`,
+    });
+    window.setTimeout(() => setShowSettings(false), 900);
+  };
+
+  const handleResetAccount = () => {
+    clearAiConfig();
+    setProvider("auto");
+    setGeminiKey("");
+    setOpenaiKey("");
+    setAccountEmail(user?.email || "");
+    setStatusMsg({ ok: true, text: "Switched back to Automatic IEprn AI." });
   };
 
   const send = async (text?: string) => {
     const t = (text ?? input).trim();
     if (!t || busy) return;
 
-    const nextHistory: ChatMessage[] = [...msgs, { role: "user", content: t }];
-    setMsgs(nextHistory);
+    const nextHistory: ChatMessage[] = [
+      ...msgs.map(({ role, content }) => ({ role, content })),
+      { role: "user", content: t },
+    ];
+    setMsgs((prev) => [...prev, { role: "user", content: t }]);
     setInput("");
     setBusy(true);
 
     try {
-      const res = await askAssistant(pathname, nextHistory);
-      setMsgs((prev) => [...prev, { role: "assistant", content: res.reply }]);
+      const res = await askAssistant(pathname, nextHistory, {
+        provider,
+        geminiKey,
+        openaiKey,
+      });
+      setMsgs((prev) => [...prev, { role: "assistant", content: res.reply, note: res.note }]);
+      if (res.navigateTo) {
+        navigate(res.navigateTo);
+      }
     } catch {
       setMsgs((prev) => [
         ...prev,
@@ -274,6 +380,13 @@ export function AiAssistant() {
     }
   };
 
+  const providerLabel =
+    provider === "gemini" && geminiKey
+      ? `Gemini${accountEmail ? ` · ${accountEmail}` : ""}`
+      : provider === "openai" && openaiKey
+      ? `ChatGPT${accountEmail ? ` · ${accountEmail}` : ""}`
+      : "Direct navigation, events & letters";
+
   return (
     <>
       {!open && (
@@ -286,7 +399,7 @@ export function AiAssistant() {
         </button>
       )}
       {open && (
-        <div className="fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] max-w-sm h-[74vh] max-h-[620px] flex flex-col rounded-2xl border border-border bg-white shadow-2xl print:hidden overflow-hidden">
+        <div className="fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] max-w-sm h-[75vh] max-h-[640px] flex flex-col rounded-2xl border border-border bg-white shadow-2xl print:hidden overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-slate-50">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -296,12 +409,28 @@ export function AiAssistant() {
               <div className="min-w-0">
                 <div className="text-sm font-bold text-slate-900 truncate">IEprn Assistant</div>
                 <div className="text-[11px] font-medium text-slate-500 truncate">
-                  Direct navigation, events &amp; letters
+                  {providerLabel}
                 </div>
               </div>
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusMsg(null);
+                  setShowSettings((v) => !v);
+                }}
+                aria-label="AI Account Settings"
+                title="Optional: Connect Gmail Gemini or ChatGPT account"
+                className={`rounded-md p-1.5 transition-smooth ${
+                  showSettings || provider !== "auto"
+                    ? "bg-blue-100 text-blue-700"
+                    : "text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
+                }`}
+              >
+                <Settings2 className="h-4 w-4" />
+              </button>
               {msgs.length > 0 && (
                 <button
                   type="button"
@@ -323,12 +452,127 @@ export function AiAssistant() {
             </div>
           </div>
 
+          {/* Optional AI Account Drawer (Gmail Gemini or ChatGPT) */}
+          {showSettings && (
+            <div className="border-b border-border bg-slate-50 p-3.5 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-slate-900">AI Engine / Account (Optional)</span>
+                {provider !== "auto" && (
+                  <button
+                    type="button"
+                    onClick={handleResetAccount}
+                    className="text-[11px] font-semibold text-slate-500 hover:text-red-600"
+                  >
+                    Use Auto
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: "auto", label: "Auto (Free)" },
+                    { id: "gemini", label: "Gmail Gemini" },
+                    { id: "openai", label: "ChatGPT" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setProvider(opt.id);
+                      setStatusMsg(null);
+                    }}
+                    className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                      provider === opt.id
+                        ? "border-blue-600 bg-blue-600 text-white"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-blue-300"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {provider !== "auto" && (
+                <div className="space-y-2 pt-0.5">
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600">
+                      {provider === "gemini" ? "Gmail ID" : "ChatGPT Email ID"}
+                    </label>
+                    <Input
+                      type="email"
+                      value={accountEmail}
+                      onChange={(e) => setAccountEmail(e.target.value)}
+                      placeholder="yourname@gmail.com"
+                      className="mt-1 h-8 text-xs bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        {provider === "gemini" ? "Gemini Key (Google AI Studio)" : "OpenAI API Key"}
+                      </label>
+                      <a
+                        href={
+                          provider === "gemini"
+                            ? "https://aistudio.google.com/apikey"
+                            : "https://platform.openai.com/api-keys"
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-blue-600 hover:underline"
+                      >
+                        Get Key
+                        <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    </div>
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <Input
+                        type="password"
+                        value={provider === "gemini" ? geminiKey : openaiKey}
+                        onChange={(e) =>
+                          provider === "gemini"
+                            ? setGeminiKey(e.target.value)
+                            : setOpenaiKey(e.target.value)
+                        }
+                        placeholder={provider === "gemini" ? "AIza..." : "sk-..."}
+                        className="h-8 text-xs font-mono bg-white"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={verifying}
+                        onClick={() => void handleSaveAccount()}
+                        className="h-8 px-3 text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 shrink-0"
+                      >
+                        {verifying ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Connect"}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {statusMsg && (
+                <div
+                  className={`flex items-center gap-1.5 text-[11px] font-semibold ${
+                    statusMsg.ok ? "text-blue-700" : "text-red-600"
+                  }`}
+                >
+                  {statusMsg.ok && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
+                  <span>{statusMsg.text}</span>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Chat Feed */}
           <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50/60">
             {msgs.length === 0 && (
               <div className="space-y-2.5">
                 <div className="rounded-2xl border border-slate-200 bg-white p-3.5 text-xs text-slate-600 leading-relaxed shadow-sm">
-                  Hi! Ask me about upcoming events, jump straight to any Dashboard tool, or generate official PDF request letters.
+                  Hi! Ask me to open any event page (e.g. &ldquo;Open Figma Workshop&rdquo;), jump straight to Dashboard tools, or generate official PDF request letters.
                 </div>
                 <div className="space-y-1.5">
                   {QUICK.map((q) => (
@@ -361,7 +605,7 @@ export function AiAssistant() {
             <Textarea
               rows={1}
               value={input}
-              placeholder="Ask anything or go to a page…"
+              placeholder="Ask anything or type an event name…"
               className="min-h-[40px] resize-none bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400"
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {

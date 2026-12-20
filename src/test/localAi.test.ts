@@ -1,13 +1,30 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import {
+  clearAiConfig,
+  findMatchingEvents,
+  getSavedAiConfig,
   normalizeGeminiContents,
+  parseAdminTraining,
   replyBuiltInInstant,
+  saveAiConfig,
   type AssistantContextData,
 } from "@/lib/localAi";
+
+const GUIDELINES_BLOCK = `1. Keep official documents clean, minimal, and professional.
+2. Use proper alignment, spacing, margins, headings, and readable fonts.
+3. Avoid unnecessary decorations, excessive colors, large logos, and crowded layouts.
+4. Leave sufficient blank space wherever a person must fill in information by hand.
+5. Do not fill every blank space with unnecessary text.
+6. Use tables when they make information easier to read or record.
+7. Keep the document suitable for printing and official college use.
+8. Do not use Markdown bold symbols such as ** around text in final plain-text documents.
+9. For doubts, explanations, and instructions, answer in numbered steps.
+10. Prepare one document at a time.`;
 
 const sampleContext: AssistantContextData = {
   events: [
     {
+      id: "ev-1",
       name: "Ideathon 2026",
       community: "IIC",
       event_date: "2099-03-15",
@@ -18,16 +35,48 @@ const sampleContext: AssistantContextData = {
       registration_open: true,
       status: "published",
     },
+    {
+      id: "ev-2-uuid",
+      name: "FIGMA WORKSHOP",
+      community: "FOSS Club",
+      event_date: "2099-04-10",
+      event_time: "2:00 PM",
+      venue: "CSE Lab",
+      slug: null,
+      description: "Hands-on UI/UX session.",
+      registration_open: true,
+      status: "published",
+    },
   ],
-  instructions:
-    "Faculty coordinator approves fund letters before Principal.\n\n---\n\nStudents need attendance marked Present for Duty Leave.",
-  requestTemplates: "",
+  instructions: `Principal's name is Dr Bejoy Abraham. Faculty coordinator is Ms Beenu Mary.\n\n---\n\nStudents need attendance marked Present for Duty Leave.`,
+  requestTemplates: GUIDELINES_BLOCK,
   principal: { name: "Dr Bejoy Abraham", designation: "Principal" },
   faculty: [{ name: "Ms Beenu Mary", designation: "Faculty Coordinator", department: "EEE" }],
   execom: [{ full_name: "Abiya Daniel", community: "IIC", current_position: "Lead" }],
+  calendar: [],
 };
 
 describe("localAi assistant helpers", () => {
+  beforeEach(() => {
+    clearAiConfig();
+  });
+
+  it("persists optional Gmail Gemini and ChatGPT account preferences", () => {
+    expect(getSavedAiConfig().provider).toBe("auto");
+    saveAiConfig({
+      provider: "openai",
+      email: "student@gmail.com",
+      geminiKey: "",
+      openaiKey: "sk-test-123",
+    });
+    const saved = getSavedAiConfig();
+    expect(saved.provider).toBe("openai");
+    expect(saved.email).toBe("student@gmail.com");
+    expect(saved.openaiKey).toBe("sk-test-123");
+    clearAiConfig();
+    expect(getSavedAiConfig().provider).toBe("auto");
+  });
+
   it("normalizes Gemini conversation history into alternating user/model turns", () => {
     const turns = normalizeGeminiContents([
       { role: "assistant", content: "Welcome!" },
@@ -41,29 +90,40 @@ describe("localAi assistant helpers", () => {
     expect(turns[1].role).toBe("model");
   });
 
-  it("drafts downloadable formal request letters with Principal & event details", () => {
-    const reply = replyBuiltInInstant(
-      "Write a venue permission request to the Principal for Ideathon 2026",
+  it("separates admin numbered guidelines from actual sample letters", () => {
+    const parsed = parseAdminTraining(sampleContext.instructions, sampleContext.requestTemplates);
+    expect(parsed.letterTemplates).toHaveLength(0);
+    expect(parsed.factsAndRules.length).toBeGreaterThanOrEqual(2);
+    expect(parsed.customPrincipalName).toBe("Dr Bejoy Abraham");
+    expect(parsed.customFacultyCoordinator).toBe("Ms Beenu Mary");
+  });
+
+  it("generates an actual venue permission letter instead of echoing numbered guidelines", () => {
+    const res = replyBuiltInInstant(
+      "Write a venue permission request to the Principal",
       sampleContext,
       "/dashboard"
     );
-    expect(reply).toContain("<<<REQUEST");
-    expect(reply).toContain("REQUEST>>>");
-    expect(reply).toContain("Ideathon 2026");
-    expect(reply).toContain("Main Auditorium");
-    expect(reply).toContain("Dr Bejoy Abraham");
+    expect(res.reply).toContain("<<<REQUEST");
+    expect(res.reply).toContain("REQUEST>>>");
+    expect(res.reply).toContain("The Principal");
+    expect(res.reply).toContain("Dr Bejoy Abraham");
+    expect(res.reply).toContain("Subject: Request for venue permission");
+    expect(res.reply).not.toContain("Keep official documents clean, minimal");
   });
 
-  it("returns clickable navigation actions for event creation, duty leave, and upcoming events", () => {
-    const createReply = replyBuiltInInstant("where to create new event", sampleContext, "/");
-    expect(createReply).toContain("<<<ACTIONS");
-    expect(createReply).toContain("/events/new");
+  it("navigates directly to each requested event page even without a slug", () => {
+    const matched = findMatchingEvents("figma workshop", sampleContext);
+    expect(matched[0]?.id).toBe("ev-2-uuid");
 
-    const dlReply = replyBuiltInInstant("how do i generate duty leave", sampleContext, "/");
-    expect(dlReply).toContain("/dashboard?tab=duty-leave");
+    const openRes = replyBuiltInInstant("open figma workshop", sampleContext, "/");
+    expect(openRes.navigateTo).toBe("/events/ev-2-uuid");
+    expect(openRes.reply).toContain("/events/ev-2-uuid");
 
-    const eventsReply = replyBuiltInInstant("What events are upcoming?", sampleContext, "/");
-    expect(eventsReply).toContain("Ideathon 2026");
-    expect(eventsReply).toContain("/events/ideathon-2026");
+    const ideathonRes = replyBuiltInInstant("take me to ideathon page", sampleContext, "/");
+    expect(ideathonRes.navigateTo).toBe("/events/ideathon-2026");
+
+    const createRes = replyBuiltInInstant("open create new event", sampleContext, "/");
+    expect(createRes.navigateTo).toBe("/events/new");
   });
 });

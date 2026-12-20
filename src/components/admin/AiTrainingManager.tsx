@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
+import { invalidateAssistantContextCache } from "@/lib/localAi";
 import { Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 
 const SEP = "\n\n---\n\n";
@@ -30,6 +31,7 @@ export function AiTrainingManager() {
       .upsert({ id: 1, instructions: i.join(SEP), request_templates: t.join(SEP), updated_at: new Date().toISOString() });
     setBusy(false);
     if (error) { toast({ title: "Could not save", description: error.message, variant: "destructive" }); return false; }
+    invalidateAssistantContextCache();
     setInstr(i); setTmpl(t);
     return true;
   };

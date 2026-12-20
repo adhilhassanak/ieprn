@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { COMMUNITY_LIST } from "@/lib/communities";
+import { promoteSemesterValue, runAutomaticSemesterPromotion } from "@/lib/semesterPromotion";
 import { CommunityLogo } from "@/components/CommunityLogo";
 import {
   ArrowRight,
@@ -83,6 +84,8 @@ const Dashboard = () => {
 
   useEffect(() => {
     if (!user) return;
+
+    runAutomaticSemesterPromotion(user.id, isAdmin || isCoAdmin);
 
     (async () => {
       const [{ data: p }, { data: r }, { data: e }, { data: ec }, adminEvs] = await Promise.all([
@@ -297,7 +300,7 @@ const Dashboard = () => {
 
   return (
     <Layout>
-      <div className="container py-8 md:py-10 space-y-6">
+      <div className="w-full max-w-none px-3 sm:px-5 lg:px-6 py-5 md:py-6 space-y-5">
         {/* WORKSPACE HEADER */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -322,7 +325,7 @@ const Dashboard = () => {
                   {profile?.semester && (
                     <>
                       <span>·</span>
-                      <span>Sem {profile.semester}</span>
+                      <span>Sem {promoteSemesterValue(profile.semester)}</span>
                     </>
                   )}
                   <div className="flex flex-wrap gap-1.5">
@@ -401,12 +404,12 @@ const Dashboard = () => {
         )}
 
         {/* TABBED WORKSPACE NAVIGATION */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="h-auto w-full sm:w-auto flex-wrap justify-start gap-1 rounded-2xl border border-border bg-card p-1.5 shadow-sm">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-5">
+          <TabsList className="h-auto w-full flex-nowrap overflow-x-auto justify-start gap-1 rounded-2xl border border-border bg-card p-1.5 shadow-sm lg:w-fit">
             {showExecutiveWorkspace && (
               <TabsTrigger
                 value="workspace"
-                className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                className="shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
               >
                 <LayoutGrid className="h-3.5 w-3.5 mr-1.5" />
                 ExeCom Workspace
@@ -414,7 +417,7 @@ const Dashboard = () => {
             )}
             <TabsTrigger
               value="participation"
-              className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              className="shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
             >
               <CalendarCheck className="h-3.5 w-3.5 mr-1.5" />
               My Participation
@@ -422,7 +425,7 @@ const Dashboard = () => {
             {!execRevoked && (
               <TabsTrigger
                 value="applications"
-                className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                className="shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
               >
                 <Award className="h-3.5 w-3.5 mr-1.5" />
                 ExeCom Applications ({registrations.length})
@@ -431,7 +434,7 @@ const Dashboard = () => {
             {showExecutiveWorkspace && (
               <TabsTrigger
                 value="duty-leave"
-                className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                className="shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
               >
                 <FileText className="h-3.5 w-3.5 mr-1.5" />
                 Duty Leave
@@ -440,7 +443,7 @@ const Dashboard = () => {
             {showExecutiveWorkspace && (
               <TabsTrigger
                 value="participants"
-                className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                className="shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
               >
                 <Users className="h-3.5 w-3.5 mr-1.5" />
                 Participants
@@ -449,7 +452,7 @@ const Dashboard = () => {
             {showExecutiveWorkspace && (
               <TabsTrigger
                 value="certificates"
-                className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                className="shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
               >
                 <Award className="h-3.5 w-3.5 mr-1.5" />
                 Certificates
@@ -458,7 +461,7 @@ const Dashboard = () => {
             {showExecutiveWorkspace && (
               <TabsTrigger
                 value="team"
-                className="rounded-xl px-4 py-2 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                className="shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
               >
                 <UserCheck className="h-3.5 w-3.5 mr-1.5" />
                 ExeCom Directory
@@ -677,7 +680,7 @@ const Dashboard = () => {
                     No events created or assigned yet.
                   </div>
                 ) : (
-                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {uniqueEvents.map((e) => (
                       <EventCard key={e.id} e={e} manage coord />
                     ))}
@@ -698,7 +701,7 @@ const Dashboard = () => {
                   <h2 className="text-xl font-bold text-foreground">Events You Coordinate</h2>
                   <p className="text-xs text-muted-foreground">Events where you are assigned as coordinator.</p>
                 </div>
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {uniqueEvents.map((e) => (
                     <EventCard key={e.id} e={e} coord />
                   ))}
@@ -891,17 +894,17 @@ const EventCard = ({
   coord?: boolean;
 }) => {
   return (
-    <div className="glass-card flex h-full flex-col rounded-2xl p-5">
-      <div className="flex gap-3.5">
+    <div className="glass-card flex h-full flex-col rounded-xl p-3.5">
+      <div className="flex gap-2.5">
         {e.poster_url ? (
           <img
             src={e.poster_url}
             alt={e.name}
-            className="h-16 w-16 rounded-xl object-cover border border-border shrink-0"
+            className="h-12 w-12 rounded-lg object-cover border border-border shrink-0"
           />
         ) : (
-          <div className="h-16 w-16 rounded-xl bg-secondary flex items-center justify-center shrink-0">
-            <Calendar className="h-6 w-6 text-muted-foreground" />
+          <div className="h-12 w-12 rounded-lg bg-secondary flex items-center justify-center shrink-0">
+            <Calendar className="h-5 w-5 text-muted-foreground" />
           </div>
         )}
         <div className="flex-1 min-w-0">
@@ -935,13 +938,13 @@ const EventCard = ({
         </div>
       </div>
 
-      <div className="mt-auto pt-4 border-t border-border/60 flex flex-wrap gap-2">
-        <Button asChild size="sm" variant="outline" className="bg-secondary/60 h-8 px-3 text-xs">
+      <div className="mt-auto pt-2.5 border-t border-border/60 flex flex-wrap gap-1.5">
+        <Button asChild size="sm" variant="outline" className="bg-secondary/60 h-7 px-2.5 text-[11px]">
           <Link to={`/events/${e.slug ?? e.id}`}>View</Link>
         </Button>
 
         {manage && (
-          <Button asChild size="sm" className="bg-primary/15 text-primary hover:bg-primary/25 h-8 px-3 text-xs border-0 shadow-none">
+          <Button asChild size="sm" className="bg-primary/15 text-primary hover:bg-primary/25 h-7 px-2.5 text-[11px] border-0 shadow-none">
             <Link to={`/events/${e.id}/manage`}>Manage</Link>
           </Button>
         )}
@@ -951,10 +954,10 @@ const EventCard = ({
             asChild
             size="sm"
             variant="outline"
-            className="h-8 px-3 text-xs border-blue-200 bg-blue-50/80 text-blue-800 hover:bg-blue-100"
+            className="h-7 px-2.5 text-[11px] border-blue-200 bg-blue-50/80 text-blue-800 hover:bg-blue-100"
           >
             <Link to={`/events/${e.id}/coordinator`}>
-              <Users className="h-3.5 w-3.5 mr-1" />
+              <Users className="h-3 w-3 mr-1" />
               Participants
             </Link>
           </Button>
