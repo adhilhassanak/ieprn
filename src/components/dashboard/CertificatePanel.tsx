@@ -580,7 +580,7 @@ export const CertificatePanel = ({
       <div className="rounded-2xl border border-border bg-card p-5 md:p-6 shadow-sm space-y-5">
         <div className="flex flex-col gap-4 border-b border-border/70 pb-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-300">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700">
               <Award className="h-5 w-5" />
             </div>
             <div>
@@ -872,7 +872,7 @@ export const CertificatePanel = ({
                       )
                     );
                   }}
-                  className="rounded-md border border-border bg-card px-2 py-0.5 text-[11px] font-semibold text-amber-300 hover:border-amber-400"
+                  className="rounded-md border border-border bg-card px-2 py-0.5 text-[11px] font-semibold text-amber-800 hover:border-amber-400"
                 >
                   Appreciation
                 </button>
@@ -1119,13 +1119,13 @@ export const CertificatePanel = ({
           <div
             className={`rounded-xl border p-3 text-xs font-medium flex items-center justify-between gap-2 ${
               alert.type === "success"
-                ? "bg-emerald-500/15 text-emerald-200 border-emerald-400/35"
-                : "bg-destructive/15 text-destructive border-destructive/35"
+                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                : "bg-red-50 text-destructive border-destructive/30"
             }`}
           >
             <div className="flex items-center gap-2">
               {alert.type === "success" ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" />
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
               ) : (
                 <AlertCircle className="h-4 w-4 text-destructive shrink-0" />
               )}
@@ -1360,8 +1360,8 @@ export const CertificatePanel = ({
                           }
                           className={`h-8 w-full rounded-md border px-2 text-xs font-semibold ${
                             certKind === "appreciation"
-                              ? "border-amber-400/40 bg-amber-500/15 text-amber-200"
-                              : "border-primary/40 bg-primary/15 text-blue-200"
+                              ? "border-amber-300 bg-amber-50/80 text-amber-900"
+                              : "border-blue-300 bg-blue-50/80 text-blue-900"
                           }`}
                         >
                           <option value="participation">Participation</option>
@@ -1381,7 +1381,7 @@ export const CertificatePanel = ({
                                 )
                               )
                             }
-                            className="h-8 text-xs font-semibold bg-amber-500/15 border-amber-400/40 text-amber-200"
+                            className="h-8 text-xs font-semibold bg-amber-50/60 border-amber-300 text-amber-900"
                           />
                         ) : (
                           <span className="text-[11px] text-muted-foreground italic">—</span>

@@ -395,7 +395,7 @@ export const ParticipantsPanel = ({
                     {activeEvent.status}
                   </Badge>
                   {isEventRegistrationOpen(activeEvent) ? (
-                    <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/20 text-[11px]">
+                    <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50 text-[11px]">
                       Registrations Open
                     </Badge>
                   ) : (
@@ -460,12 +460,12 @@ export const ParticipantsPanel = ({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-2.5">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300 flex items-center gap-1">
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2.5">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
                   <UserCheck className="h-3 w-3" />
                   Marked Present
                 </div>
-                <div className="mt-1 font-bold text-emerald-200 tabular-nums">
+                <div className="mt-1 font-bold text-emerald-800 tabular-nums">
                   {presentCount} / {participants.length} Present
                 </div>
               </div>
@@ -518,7 +518,7 @@ export const ParticipantsPanel = ({
                 variant="outline"
                 disabled={markingAll || participants.length === 0}
                 onClick={() => void markAll(true)}
-                className="h-9 bg-emerald-500/15 text-xs font-semibold border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/25"
+                className="h-9 bg-emerald-50 text-xs font-semibold border-emerald-300 text-emerald-700 hover:bg-emerald-100"
               >
                 {markingAll ? (
                   <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />

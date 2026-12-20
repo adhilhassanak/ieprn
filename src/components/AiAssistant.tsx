@@ -1,41 +1,30 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
-  GEMINI_MODELS,
   askAssistant,
-  clearSavedGeminiKey,
-  getSavedGeminiKey,
-  getSavedGeminiModel,
-  setSavedGeminiKey,
-  setSavedGeminiModel,
-  verifyGeminiKey,
+  type AssistantActionLink,
   type ChatMessage,
 } from "@/lib/localAi";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  ArrowRight,
   Bot,
   Check,
-  CheckCircle2,
   Copy,
   Download,
-  ExternalLink,
-  KeyRound,
   Loader2,
   RotateCcw,
   Send,
-  Sparkles,
-  Trash2,
   X,
 } from "lucide-react";
 import { jsPDF } from "jspdf";
 
 const QUICK = [
   "What events are upcoming?",
-  "How do I register for ExeCom?",
+  "Where to create a new event?",
+  "How do I generate Duty Leave?",
   "Write a venue permission request to the Principal",
-  "Write a fund request letter for our event",
 ];
 
 function downloadPdf(text: string) {
@@ -55,103 +44,198 @@ function downloadPdf(text: string) {
   doc.save("request.pdf");
 }
 
+function renderInlineFormatted(text: string) {
+  // Turn **bold** and `code` into clean styled spans without raw markdown characters
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return tokens.map((tok, i) => {
+    if (tok.startsWith("**") && tok.endsWith("**") && tok.length > 4) {
+      return (
+        <strong key={i} className="font-semibold text-foreground">
+          {tok.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (tok.startsWith("`") && tok.endsWith("`") && tok.length > 2) {
+      return (
+        <span
+          key={i}
+          className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-blue-700"
+        >
+          {tok.slice(1, -1)}
+        </span>
+      );
+    }
+    return <span key={i}>{tok}</span>;
+  });
+}
+
+function FormattedProse({ text }: { text: string }) {
+  const lines = text.trim().split("\n");
+  return (
+    <div className="space-y-1.5 text-[13px] leading-relaxed text-slate-700">
+      {lines.map((raw, idx) => {
+        const line = raw.trim();
+        if (!line) return <div key={idx} className="h-1" />;
+
+        if (line.startsWith("•") || line.startsWith("- ")) {
+          const content = line.replace(/^[•\-]\s*/, "");
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-0.5">
+              <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-blue-600 shrink-0" />
+              <div className="flex-1 min-w-0">{renderInlineFormatted(content)}</div>
+            </div>
+          );
+        }
+
+        const numMatch = line.match(/^(\d+\.)\s+(.*)$/);
+        if (numMatch) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-0.5">
+              <span className="font-bold text-blue-700 tabular-nums shrink-0">{numMatch[1]}</span>
+              <div className="flex-1 min-w-0">{renderInlineFormatted(numMatch[2])}</div>
+            </div>
+          );
+        }
+
+        return <div key={idx}>{renderInlineFormatted(line)}</div>;
+      })}
+    </div>
+  );
+}
+
+function parseAssistantMessage(raw: string): {
+  bodyWithoutActions: string;
+  actions: AssistantActionLink[];
+} {
+  let body = raw;
+  let actions: AssistantActionLink[] = [];
+  const actionMatch = body.match(/<<<ACTIONS\s*([\s\S]*?)\s*ACTIONS>>>/);
+  if (actionMatch) {
+    body = body.replace(actionMatch[0], "").trim();
+    try {
+      const parsed = JSON.parse(actionMatch[1]);
+      if (Array.isArray(parsed)) {
+        actions = parsed.filter(
+          (a) => a && typeof a.label === "string" && typeof a.to === "string"
+        );
+      }
+    } catch {
+      actions = [];
+    }
+  }
+  return { bodyWithoutActions: body, actions };
+}
+
 function Bubble({
   m,
+  onNavigate,
 }: {
-  m: ChatMessage & { note?: string; mode?: "gemini" | "builtin" };
+  m: ChatMessage;
+  onNavigate: (to: string) => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const parts = m.content.split(/<<<REQUEST|REQUEST>>>/);
+
+  if (m.role === "user") {
+    return (
+      <div className="ml-auto max-w-[86%] rounded-2xl rounded-br-sm bg-blue-600 px-3.5 py-2.5 text-[13px] font-medium text-white shadow-sm">
+        {m.content}
+      </div>
+    );
+  }
+
+  const { bodyWithoutActions, actions } = parseAssistantMessage(m.content);
+  const parts = bodyWithoutActions.split(/<<<REQUEST|REQUEST>>>/);
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(
-        m.content.replace(/<<<REQUEST\s*|\s*REQUEST>>>/g, "").trim()
+        bodyWithoutActions.replace(/<<<REQUEST\s*|\s*REQUEST>>>/g, "").trim()
       );
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      // ignore clipboard restrictions
+      // ignore clipboard errors
     }
   };
 
   return (
-    <div
-      className={`group relative max-w-[90%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap ${
-        m.role === "user"
-          ? "ml-auto bg-primary text-primary-foreground shadow-sm"
-          : "bg-secondary/90 text-foreground border border-border"
-      }`}
-    >
-      {m.note && (
-        <div className="mb-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-200">
-          {m.note}
-        </div>
-      )}
+    <div className="mr-auto max-w-[94%] rounded-2xl rounded-bl-sm border border-slate-200 bg-white p-3.5 shadow-sm space-y-2.5">
       {parts.map((p, i) =>
         i % 2 === 1 ? (
           <div
             key={i}
-            className="my-2 rounded-lg border border-border bg-white p-3 text-slate-900 shadow-sm"
+            className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-slate-900"
           >
-            <div className="font-serif text-[13px] whitespace-pre-wrap">{p.trim()}</div>
+            <div className="font-serif text-[12.5px] leading-relaxed whitespace-pre-wrap">
+              {p.trim()}
+            </div>
             <Button
               size="sm"
-              className="mt-2 bg-blue-600 text-white hover:bg-blue-700"
+              className="mt-2.5 h-8 bg-blue-600 text-white hover:bg-blue-700 text-xs font-semibold"
               onClick={() => downloadPdf(p)}
             >
-              <Download className="h-3.5 w-3.5 mr-1" />
+              <Download className="h-3.5 w-3.5 mr-1.5" />
               Download PDF
             </Button>
           </div>
         ) : (
-          <span key={i}>{p.trim()}</span>
+          p.trim() && <FormattedProse key={i} text={p} />
         )
       )}
 
-      {m.role === "assistant" && (
-        <div className="mt-1.5 pt-1 border-t border-border/50 flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
-          <span>{m.mode === "gemini" ? "Powered by your Gmail Gemini" : "Instant Built-in AI"}</span>
-          <button
-            type="button"
-            onClick={() => void handleCopy()}
-            className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
-            title="Copy response"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3 w-3 text-sky-300" />
-                Copied
-              </>
-            ) : (
-              <>
-                <Copy className="h-3 w-3" />
-                Copy
-              </>
-            )}
-          </button>
+      {actions.length > 0 && (
+        <div className="pt-1.5 space-y-1.5">
+          {actions.map((act) => (
+            <button
+              key={act.to}
+              type="button"
+              onClick={() => onNavigate(act.to)}
+              className="group flex w-full items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/80 px-3 py-2 text-left hover:border-blue-400 hover:bg-blue-100/70 transition-colors"
+            >
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-blue-800 truncate">{act.label}</div>
+                {act.hint && (
+                  <div className="text-[10.5px] text-blue-700/80 truncate">{act.hint}</div>
+                )}
+              </div>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-blue-600 transition-transform group-hover:translate-x-0.5" />
+            </button>
+          ))}
         </div>
       )}
+
+      <div className="flex justify-end pt-0.5">
+        <button
+          type="button"
+          onClick={() => void handleCopy()}
+          className="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-400 hover:text-slate-700 transition-colors"
+          title="Copy text"
+        >
+          {copied ? (
+            <>
+              <Check className="h-3 w-3 text-blue-600" />
+              Copied
+            </>
+          ) : (
+            <>
+              <Copy className="h-3 w-3" />
+              Copy
+            </>
+          )}
+        </button>
+      </div>
     </div>
   );
 }
 
 export function AiAssistant() {
   const [open, setOpen] = useState(false);
-  const [msgs, setMsgs] = useState<
-    Array<ChatMessage & { note?: string; mode?: "gemini" | "builtin" }>
-  >([]);
+  const [msgs, setMsgs] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const [geminiKey, setGeminiKey] = useState<string>(() => getSavedGeminiKey());
-  const [keyDraft, setKeyDraft] = useState<string>(() => getSavedGeminiKey());
-  const [selectedModel, setSelectedModel] = useState<string>(() => getSavedGeminiModel());
-  const [showKeySetup, setShowKeySetup] = useState(false);
-  const [verifyingKey, setVerifyingKey] = useState(false);
-  const [keyStatus, setKeyStatus] = useState<{ ok: boolean; msg: string } | null>(null);
-
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -160,82 +244,29 @@ export function AiAssistant() {
 
   if (pathname.startsWith("/site/")) return null;
 
-  const handleSaveKey = async () => {
-    const clean = keyDraft.trim();
-    if (!clean) {
-      clearSavedGeminiKey();
-      setGeminiKey("");
-      setKeyStatus({ ok: true, msg: "Key cleared. Using Instant Built-in AI." });
-      return;
-    }
-
-    setVerifyingKey(true);
-    setKeyStatus(null);
-    const check = await verifyGeminiKey(clean, selectedModel);
-    setVerifyingKey(false);
-
-    if (!check.ok) {
-      setKeyStatus({
-        ok: false,
-        msg: check.error || "Key check failed. Make sure you copied a valid Gemini API key.",
-      });
-      return;
-    }
-
-    setSavedGeminiKey(clean);
-    setGeminiKey(clean);
-    if (check.model) {
-      setSelectedModel(check.model);
-      setSavedGeminiModel(check.model);
-    }
-    setKeyStatus({
-      ok: true,
-      msg: `Connected! Using your Gmail Gemini (${check.model || selectedModel}).`,
-    });
-    window.setTimeout(() => setShowKeySetup(false), 900);
-  };
-
-  const handleRemoveKey = () => {
-    clearSavedGeminiKey();
-    setGeminiKey("");
-    setKeyDraft("");
-    setKeyStatus({ ok: true, msg: "Disconnected. Using Instant Built-in AI." });
+  const handleNavigate = (to: string) => {
+    navigate(to);
+    setOpen(false);
   };
 
   const send = async (text?: string) => {
     const t = (text ?? input).trim();
     if (!t || busy) return;
 
-    const historyForModel: ChatMessage[] = [
-      ...msgs.map(({ role, content }) => ({ role, content })),
-      { role: "user", content: t },
-    ];
-    setMsgs((prev) => [...prev, { role: "user", content: t }]);
+    const nextHistory: ChatMessage[] = [...msgs, { role: "user", content: t }];
+    setMsgs(nextHistory);
     setInput("");
     setBusy(true);
 
     try {
-      const res = await askAssistant(pathname, historyForModel, geminiKey, selectedModel);
-      if (res.model) {
-        setSelectedModel(res.model);
-        setSavedGeminiModel(res.model);
-      }
+      const res = await askAssistant(pathname, nextHistory);
+      setMsgs((prev) => [...prev, { role: "assistant", content: res.reply }]);
+    } catch {
       setMsgs((prev) => [
         ...prev,
         {
           role: "assistant",
-          content: res.reply,
-          note: res.warning,
-          mode: res.mode,
-        },
-      ]);
-    } catch (e: any) {
-      setMsgs((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: `Could not answer right now: ${e?.message || "Please try again."}`,
-          mode: "builtin",
+          content: "Sorry, something went wrong. Please try again.",
         },
       ]);
     } finally {
@@ -255,46 +286,29 @@ export function AiAssistant() {
         </button>
       )}
       {open && (
-        <div className="fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] max-w-sm h-[75vh] max-h-[640px] flex flex-col rounded-2xl border border-border bg-card shadow-2xl print:hidden overflow-hidden">
+        <div className="fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] max-w-sm h-[74vh] max-h-[620px] flex flex-col rounded-2xl border border-border bg-white shadow-2xl print:hidden overflow-hidden">
           {/* Header */}
-          <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-border bg-secondary/70">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-primary/20 text-primary">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-slate-50">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-blue-600 text-white shadow-sm">
                 <Bot className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <div className="text-sm font-bold text-foreground truncate">IEprn AI Assistant</div>
-                <div className="text-[10px] font-medium text-muted-foreground flex items-center gap-1 truncate">
-                  <Sparkles className="h-2.5 w-2.5 text-primary shrink-0" />
-                  {geminiKey ? `Gmail Gemini (${selectedModel})` : "Instant AI Active · Zero Download"}
+                <div className="text-sm font-bold text-slate-900 truncate">IEprn Assistant</div>
+                <div className="text-[11px] font-medium text-slate-500 truncate">
+                  Direct navigation, events &amp; letters
                 </div>
               </div>
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setKeyStatus(null);
-                  setShowKeySetup((v) => !v);
-                }}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${
-                  geminiKey
-                    ? "border-primary/40 bg-primary/15 text-primary"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground"
-                }`}
-                title="Connect your own free Gmail Gemini API key"
-              >
-                <KeyRound className="h-3 w-3" />
-                <span>{geminiKey ? "Gemini ✓" : "Gmail Key"}</span>
-              </button>
               {msgs.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setMsgs([])}
                   aria-label="New chat"
                   title="Clear chat"
-                  className="rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground transition-smooth"
+                  className="rounded-md p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 transition-smooth"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
@@ -302,142 +316,53 @@ export function AiAssistant() {
               <button
                 aria-label="Close assistant"
                 onClick={() => setOpen(false)}
-                className="rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground transition-smooth"
+                className="rounded-md p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 transition-smooth"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          {/* Gmail Gemini API Key Drawer */}
-          {showKeySetup && (
-            <div className="border-b border-border bg-secondary/40 p-3 space-y-2 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-foreground">Use Your Own Gmail Gemini Credits</span>
-                <a
-                  href="https://aistudio.google.com/apikey"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline shrink-0"
-                >
-                  Get Free Key
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              </div>
-              <p className="text-[11px] text-muted-foreground leading-snug">
-                Paste your free Google AI Studio key from your Gmail account (kept only in this browser — zero portal credits).
-              </p>
-              <div className="flex items-center gap-1.5">
-                <Input
-                  type="password"
-                  value={keyDraft}
-                  onChange={(e) => setKeyDraft(e.target.value)}
-                  placeholder="AIza..."
-                  className="h-8 text-xs bg-background font-mono"
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={verifyingKey}
-                  onClick={() => void handleSaveKey()}
-                  className="h-8 px-3 text-xs font-semibold bg-primary text-primary-foreground shrink-0"
-                >
-                  {verifyingKey ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save"}
-                </Button>
-                {geminiKey && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={handleRemoveKey}
-                    className="h-8 px-2 text-destructive hover:bg-destructive/15"
-                    title="Disconnect Gmail Gemini key"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                )}
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-[11px] text-muted-foreground">Gemini Model:</label>
-                <select
-                  value={selectedModel}
-                  onChange={(e) => {
-                    setSelectedModel(e.target.value);
-                    setSavedGeminiModel(e.target.value);
-                  }}
-                  className="h-7 rounded-md border border-border bg-background px-2 text-[11px] font-medium text-foreground"
-                >
-                  {GEMINI_MODELS.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {keyStatus && (
-                <div
-                  className={`flex items-center gap-1.5 text-[11px] font-semibold ${
-                    keyStatus.ok ? "text-sky-300" : "text-destructive"
-                  }`}
-                >
-                  {keyStatus.ok && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
-                  <span>{keyStatus.msg}</span>
-                </div>
-              )}
-            </div>
-          )}
-
           {/* Chat Feed */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-background/60">
+          <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50/60">
             {msgs.length === 0 && (
-              <div className="space-y-2">
-                <div className="text-xs text-muted-foreground leading-relaxed rounded-xl bg-secondary/60 border border-border p-3 space-y-1.5">
-                  <p>
-                    <span className="font-semibold text-foreground">Fast &amp; Ready!</span> Ask about live events, leadership, ExeCom, Duty Leave, Certificates, captions, or official request letters (PDF).
-                  </p>
-                  {!geminiKey && (
-                    <p className="text-[11px]">
-                      Want full generative AI?{" "}
-                      <button
-                        type="button"
-                        onClick={() => setShowKeySetup(true)}
-                        className="font-semibold text-primary hover:underline"
-                      >
-                        Connect your free Gmail Gemini key →
-                      </button>
-                    </p>
-                  )}
+              <div className="space-y-2.5">
+                <div className="rounded-2xl border border-slate-200 bg-white p-3.5 text-xs text-slate-600 leading-relaxed shadow-sm">
+                  Hi! Ask me about upcoming events, jump straight to any Dashboard tool, or generate official PDF request letters.
                 </div>
-                {QUICK.map((q) => (
-                  <button
-                    key={q}
-                    onClick={() => void send(q)}
-                    className="block w-full text-left text-xs rounded-xl border border-border bg-card px-3 py-2.5 text-foreground hover:border-primary/50 hover:bg-primary/10 transition-smooth"
-                  >
-                    {q}
-                  </button>
-                ))}
+                <div className="space-y-1.5">
+                  {QUICK.map((q) => (
+                    <button
+                      key={q}
+                      onClick={() => void send(q)}
+                      className="flex w-full items-center justify-between gap-2 text-left text-xs font-medium rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-slate-800 hover:border-blue-300 hover:bg-blue-50/60 hover:text-blue-800 transition-smooth"
+                    >
+                      <span>{q}</span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
             {msgs.map((m, i) => (
-              <Bubble key={i} m={m} />
+              <Bubble key={i} m={m} onNavigate={handleNavigate} />
             ))}
             {busy && (
-              <div className="text-xs text-muted-foreground flex items-center gap-1.5 px-1">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                {geminiKey ? "Asking your Gmail Gemini…" : "Thinking…"}
+              <div className="text-xs text-slate-500 flex items-center gap-1.5 px-1">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
+                Finding answer…
               </div>
             )}
             <div ref={endRef} />
           </div>
 
           {/* Input */}
-          <div className="p-2.5 border-t border-border bg-card flex gap-2">
+          <div className="p-2.5 border-t border-border bg-white flex gap-2">
             <Textarea
               rows={1}
               value={input}
-              placeholder={geminiKey ? "Ask Gemini anything…" : "Ask IEprn AI anything…"}
-              className="min-h-[40px] resize-none bg-secondary/60 border-border text-foreground placeholder:text-muted-foreground"
+              placeholder="Ask anything or go to a page…"
+              className="min-h-[40px] resize-none bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400"
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -451,7 +376,7 @@ export function AiAssistant() {
               onClick={() => void send()}
               disabled={busy || !input.trim()}
               aria-label="Send"
-              className="shrink-0 bg-primary text-primary-foreground hover:bg-primary/90"
+              className="shrink-0 bg-blue-600 text-white hover:bg-blue-700"
             >
               <Send className="h-4 w-4" />
             </Button>

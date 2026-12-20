@@ -1,10 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import {
-  clearSavedGeminiKey,
-  getSavedGeminiKey,
   normalizeGeminiContents,
   replyBuiltInInstant,
-  setSavedGeminiKey,
   type AssistantContextData,
 } from "@/lib/localAi";
 
@@ -31,18 +28,6 @@ const sampleContext: AssistantContextData = {
 };
 
 describe("localAi assistant helpers", () => {
-  beforeEach(() => {
-    clearSavedGeminiKey();
-  });
-
-  it("stores and clears the user's personal Gmail Gemini key in localStorage", () => {
-    expect(getSavedGeminiKey()).toBe("");
-    setSavedGeminiKey("AIzaTestKey123");
-    expect(getSavedGeminiKey()).toBe("AIzaTestKey123");
-    clearSavedGeminiKey();
-    expect(getSavedGeminiKey()).toBe("");
-  });
-
   it("normalizes Gemini conversation history into alternating user/model turns", () => {
     const turns = normalizeGeminiContents([
       { role: "assistant", content: "Welcome!" },
@@ -69,15 +54,16 @@ describe("localAi assistant helpers", () => {
     expect(reply).toContain("Dr Bejoy Abraham");
   });
 
-  it("answers leadership, upcoming event, and promo caption queries", () => {
+  it("returns clickable navigation actions for event creation, duty leave, and upcoming events", () => {
+    const createReply = replyBuiltInInstant("where to create new event", sampleContext, "/");
+    expect(createReply).toContain("<<<ACTIONS");
+    expect(createReply).toContain("/events/new");
+
+    const dlReply = replyBuiltInInstant("how do i generate duty leave", sampleContext, "/");
+    expect(dlReply).toContain("/dashboard?tab=duty-leave");
+
     const eventsReply = replyBuiltInInstant("What events are upcoming?", sampleContext, "/");
     expect(eventsReply).toContain("Ideathon 2026");
-
-    const leaderReply = replyBuiltInInstant("Who is the Principal?", sampleContext, "/");
-    expect(leaderReply).toContain("Dr Bejoy Abraham");
-
-    const captionReply = replyBuiltInInstant("Give me an Instagram caption for Ideathon 2026", sampleContext, "/");
-    expect(captionReply).toContain("Ideathon 2026");
-    expect(captionReply).toContain("Main Auditorium");
+    expect(eventsReply).toContain("/events/ideathon-2026");
   });
 });

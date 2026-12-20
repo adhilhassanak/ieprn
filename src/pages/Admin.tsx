@@ -519,7 +519,7 @@ const Admin = () => {
                             size="sm"
                             variant="outline"
                             onClick={() => updateStatus(r, "approved")}
-                            className="border-emerald-400/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                            className="border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                             title="Approve"
                           >
                             <CheckCircle2 className="h-4 w-4 mr-1" />
@@ -600,7 +600,7 @@ const Admin = () => {
                           <Badge variant="outline" className="text-xs bg-secondary/60">{e.community}</Badge>
                           <Badge variant="secondary" className="text-xs capitalize">{e.status}</Badge>
                           {isEventRegistrationOpen(e) && (
-                            <Badge className="text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/20">
+                            <Badge className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50">
                               Reg Open
                             </Badge>
                           )}
@@ -616,7 +616,7 @@ const Admin = () => {
                             size="sm"
                             variant="outline"
                             onClick={() => approveEvent(e)}
-                            className="border-emerald-400/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                            className="border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                           >
                             <CheckCircle2 className="h-4 w-4 mr-1" />
                             Approve
@@ -1168,8 +1168,8 @@ const Stat = ({
         accent === "gold"
           ? "bg-amber-100 text-amber-700"
           : accent === "emerald"
-          ? "bg-emerald-500/15 text-emerald-300"
-          : "bg-primary/15 text-primary"
+          ? "bg-emerald-100 text-emerald-700"
+          : "bg-primary/10 text-primary"
       }`}
     >
       <Icon className="h-4 w-4" />
@@ -1180,7 +1180,7 @@ const Stat = ({
 const StatusPill = ({ status }: { status: string }) => {
   if (status === "approved") {
     return (
-      <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/20">
+      <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50">
         <CheckCircle2 className="h-3 w-3 mr-1" />
         Approved
       </Badge>
@@ -1195,7 +1195,7 @@ const StatusPill = ({ status }: { status: string }) => {
     );
   }
   return (
-    <Badge className="bg-amber-500/15 text-amber-300 border border-amber-400/35 hover:bg-amber-500/20">
+    <Badge className="bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-50">
       <Clock className="h-3 w-3 mr-1" />
       Pending
     </Badge>

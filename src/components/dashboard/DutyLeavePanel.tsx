@@ -547,19 +547,19 @@ export const DutyLeavePanel = ({
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold text-foreground">CEP Duty Leave Generator</h2>
                 {saveState === "saving" && (
-                  <Badge variant="outline" className="text-[10px] bg-amber-500/15 text-amber-300 border-amber-400/35">
+                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-800 border-amber-200">
                     <Loader2 className="h-3 w-3 mr-1 animate-spin" />
                     Saving to DB...
                   </Badge>
                 )}
                 {saveState === "saved" && (
-                  <Badge variant="outline" className="text-[10px] bg-emerald-500/15 text-emerald-300 border-emerald-400/35">
+                  <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200">
                     <CheckCircle2 className="h-3 w-3 mr-1" />
                     Saved in Database
                   </Badge>
                 )}
                 {saveState === "unsaved" && (
-                  <Badge variant="outline" className="text-[10px] bg-amber-500/15 text-amber-300 border-amber-400/35">
+                  <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-800 border-amber-200">
                     Unsaved changes
                   </Badge>
                 )}
@@ -634,9 +634,9 @@ export const DutyLeavePanel = ({
         </div>
 
         {/* ATTENDANCE-ONLY POLICY BANNER */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-2.5 text-xs">
-          <div className="flex items-center gap-2 text-emerald-200">
-            <UserCheck className="h-4 w-4 text-emerald-300 shrink-0" />
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/75 px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-2 text-emerald-900">
+            <UserCheck className="h-4 w-4 text-emerald-700 shrink-0" />
             <span>
               <strong>Attendance Verified Only:</strong> Duty leave is restricted to participants marked <strong>Present</strong> ({presentCount} of {totalRegistered} registered).
             </span>
@@ -716,7 +716,7 @@ export const DutyLeavePanel = ({
               }}
               placeholder="e.g. Period 1–4"
               className={`h-9 text-xs font-semibold ${
-                !period.trim() ? "border-amber-400/60 bg-amber-500/15" : "bg-secondary/30"
+                !period.trim() ? "border-amber-400 bg-amber-50/60" : "bg-secondary/30"
               }`}
             />
           </div>
@@ -762,13 +762,13 @@ export const DutyLeavePanel = ({
           <div
             className={`rounded-xl border p-3 text-xs font-medium flex items-center justify-between gap-2 ${
               alert.type === "success"
-                ? "bg-emerald-500/15 text-emerald-200 border-emerald-400/35"
-                : "bg-destructive/15 text-destructive border-destructive/35"
+                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                : "bg-red-50 text-destructive border-destructive/30"
             }`}
           >
             <div className="flex items-center gap-2">
               {alert.type === "success" ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" />
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
               ) : (
                 <AlertCircle className="h-4 w-4 text-destructive shrink-0" />
               )}
@@ -847,8 +847,8 @@ export const DutyLeavePanel = ({
 
       {/* UNASSIGNED WARNING */}
       {unassignedCount > 0 && (
-        <div className="rounded-xl border border-amber-400/35 bg-amber-500/15 p-3.5 text-xs text-amber-200 flex items-start gap-2.5">
-          <AlertCircle className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
+          <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
           <div>
             <strong>
               {unassignedCount} present student{unassignedCount === 1 ? " has" : "s have"} missing Department or Semester details.
@@ -1011,7 +1011,7 @@ export const DutyLeavePanel = ({
                                 }}
                                 className={`h-8 w-full rounded-md border px-2 text-xs font-semibold bg-background ${
                                   student.department === "Unassigned"
-                                    ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
+                                    ? "border-amber-400 bg-amber-50 text-amber-800"
                                     : "border-input text-foreground"
                                 }`}
                               >
@@ -1033,7 +1033,7 @@ export const DutyLeavePanel = ({
                                 onChange={(e) => updateStudentField(student.id, "semester", e.target.value)}
                                 className={`h-8 w-full rounded-md border px-2 text-xs font-semibold bg-background ${
                                   student.semester === "Unassigned"
-                                    ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
+                                    ? "border-amber-400 bg-amber-50 text-amber-800"
                                     : "border-input text-foreground"
                                 }`}
                               >

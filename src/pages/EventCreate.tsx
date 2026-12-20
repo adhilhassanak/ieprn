@@ -181,11 +181,11 @@ const EventCreate = () => {
           <h1 className="mt-1 text-3xl font-bold text-foreground">Create <span className="text-gradient-emerald">Event</span></h1>
         </div>
         {!isApprovedExecutive ? (
-          <div className="mt-4 rounded-xl border border-destructive/40 bg-destructive/15 p-4 text-sm text-destructive">
+          <div className="mt-4 rounded-xl border border-destructive/30 bg-red-50/80 p-4 text-sm text-destructive">
             Your executive application must be approved before you can create events.
           </div>
         ) : (
-          <div className="mt-4 rounded-xl border border-amber-400/35 bg-amber-500/15 p-4 text-sm text-amber-200">
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/80 p-4 text-sm text-amber-900">
             Your event will be saved as <span className="font-semibold">pending</span>. An admin or co-admin will review and publish it.
           </div>
         )}

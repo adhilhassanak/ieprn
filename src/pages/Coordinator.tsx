@@ -291,7 +291,7 @@ const Coordinator = () => {
                     <Users className="h-3.5 w-3.5 mr-1 text-primary" />
                     {participants.length} Registered
                   </Badge>
-                  <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/20 text-xs font-semibold">
+                  <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50 text-xs font-semibold">
                     <UserCheck className="h-3.5 w-3.5 mr-1" />
                     {presentCount} Marked Present (Eligible for Duty Leave)
                   </Badge>
@@ -319,7 +319,7 @@ const Coordinator = () => {
                     variant="outline"
                     disabled={markingAll || participants.length === 0}
                     onClick={() => void markAllPresent(true)}
-                    className="h-9 bg-emerald-500/15 text-xs font-semibold border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/25"
+                    className="h-9 bg-emerald-50 text-xs font-semibold border-emerald-300 text-emerald-700 hover:bg-emerald-100"
                   >
                     {markingAll ? (
                       <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />

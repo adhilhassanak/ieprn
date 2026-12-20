@@ -148,7 +148,7 @@ const EventGrid = ({ events, empty, badge }: { events: Event[]; empty: string; b
               {e.community}
             </span>
             {badge === "present" && (
-              <Badge className="ml-auto bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/20">
+              <Badge className="ml-auto bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50">
                 <CheckCircle2 className="h-3 w-3 mr-1" />Present
               </Badge>
             )}

@@ -2,25 +2,27 @@ import { supabase } from "@/integrations/supabase/client";
 import { COMMUNITY_LIST } from "@/lib/communities";
 
 /**
- * Browser-only AI Assistant Engine:
- * 1. Zero downloads & zero server credits.
- * 2. When the user connects their own free Gmail Gemini API key (Google AI Studio),
- *    requests go directly from their browser to Google Gemini using their own Gmail quota.
- * 3. Even without a Gemini key, the Smart Built-in Assistant works instantaneously
- *    using live portal events, communities, leadership, ExeCom directory, admin instructions,
- *    and official request letter templates.
+ * Zero-setup Browser AI Assistant for IEprn:
+ * - Zero downloads, zero logins, zero key prompts.
+ * - If a build-time VITE_GEMINI_API_KEY is configured, uses Gemini automatically.
+ * - Otherwise (and as seamless fallback), answers instantaneously using live portal events,
+ *   communities, leadership, ExeCom directory, admin training instructions, letter templates,
+ *   and direct clickable page navigation actions.
  */
 
-export const GEMINI_KEY_STORAGE = "ieprn_gemini_api_key";
-export const GEMINI_MODEL_STORAGE = "ieprn_gemini_model";
 export const GEMINI_MODELS = [
   "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
   "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
 ] as const;
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
+
+export interface AssistantActionLink {
+  label: string;
+  to: string;
+  hint?: string;
+}
 
 export interface AssistantContextData {
   events: Array<{
@@ -45,66 +47,40 @@ export interface AssistantContextData {
 let cachedContext: { data: AssistantContextData; fetchedAt: number } | null = null;
 const CONTEXT_TTL_MS = 30_000;
 
-export function getSavedGeminiKey(): string {
-  if (typeof window === "undefined") return "";
+function getAutoGeminiKey(): string {
   try {
-    return (window.localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
+    const envKey = (import.meta as any)?.env?.VITE_GEMINI_API_KEY;
+    return typeof envKey === "string" ? envKey.trim() : "";
   } catch {
     return "";
   }
 }
 
-export function setSavedGeminiKey(key: string): void {
-  if (typeof window === "undefined") return;
-  try {
-    const clean = key.trim();
-    if (clean) window.localStorage.setItem(GEMINI_KEY_STORAGE, clean);
-    else window.localStorage.removeItem(GEMINI_KEY_STORAGE);
-  } catch {
-    // ignore storage errors
-  }
+export function withActionLinks(text: string, actions: AssistantActionLink[]): string {
+  const unique = actions.filter(
+    (a, idx, arr) => a.to && a.label && arr.findIndex((x) => x.to === a.to) === idx
+  );
+  if (unique.length === 0) return text;
+  return `${text}\n\n<<<ACTIONS\n${JSON.stringify(unique.slice(0, 4))}\nACTIONS>>>`;
 }
 
-export function clearSavedGeminiKey(): void {
-  setSavedGeminiKey("");
-}
+const BASE_SYSTEM_PROMPT = `You are the smart AI assistant of IEprn — the Innovation & Entrepreneurship portal of College of Engineering Perumon (CEP).
+Help users navigate directly to the right page and complete tasks quickly:
+- / -> Home page (upcoming events, past events, communities)
+- /auth -> Sign in or Create account
+- /dashboard -> Member & Executive Dashboard
+- /dashboard?tab=applications -> ExeCom Community Applications
+- /dashboard?tab=participants -> Participants & Attendance Marking
+- /dashboard?tab=duty-leave -> CEP Duty Leave Generator
+- /dashboard?tab=certificates -> A4 Certificate Generator
+- /events/new -> Create New Event
+- /past-events -> All Past Events
+- /gallery -> Event Photo Gallery
+- /profile -> Profile & Password Update
+- /admin -> Admin Control Panel
 
-export function getSavedGeminiModel(): string {
-  if (typeof window === "undefined") return GEMINI_MODELS[0];
-  try {
-    const m = window.localStorage.getItem(GEMINI_MODEL_STORAGE) || "";
-    return m || GEMINI_MODELS[0];
-  } catch {
-    return GEMINI_MODELS[0];
-  }
-}
-
-export function setSavedGeminiModel(model: string): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(GEMINI_MODEL_STORAGE, model);
-  } catch {
-    // ignore
-  }
-}
-
-const BASE_SYSTEM_PROMPT = `You are the smart, fast AI assistant of IEprn — the Innovation & Entrepreneurship (I&E) portal of College of Engineering Perumon (CEP), Kollam, Kerala, covering communities like IIC, IEDC, E-Cell, ED Club, R&D Cell, and others.
-Help users clearly and concisely:
-- Sign in / Sign up (/auth)
-- ExeCom Registration (Dashboard -> ExeCom Applications or /register/<community>)
-- Creating & Managing Events (Dashboard -> Create New Event, pick 1-2 coordinators from approved ExeCom)
-- Registering for Events (/events/<slug>: Name, Gmail ID, Phone Number, Semester, Department, optional Division & Roll No)
-- Participants & Attendance Marking (Dashboard -> Participants tab, plus Delete option for admins)
-- Official CEP Duty Leave Generator (Dashboard -> Duty Leave tab, attendance-present students only, 20 rows per sheet, single diagonal vacant strike-out, A4 PDF/print)
-- Certificate Generator (Dashboard -> Certificates tab, Participation & Appreciation for Participants, Volunteers, and Winners with position, custom Event Date & Place, PDF/PNG export)
-- Profile & Password Updates (/profile)
-You also write formal CEP college REQUEST LETTERS (Principal permission, venue/seminar hall requests, fund/budget sanction requests, OD/duty leave letters, sponsorship invitations, guest invitations, circulars, and notices) as well as event promo captions/scripts.
-When writing ANY formal request letter or circular, draft it directly (use [Placeholder] only if unknown) and ALWAYS wrap the finished document between:
-<<<REQUEST
-...plain text letter (From, To, Date, Subject, Salutation, Body, Closing, Signature)...
-REQUEST>>>
-so the user gets a 1-click Download PDF button. Inside <<<REQUEST ... REQUEST>>> use plain text only (no markdown).
-Keep regular answers crisp, accurate, and easy to act on.`;
+Always write clean, well-aligned responses. When relevant, append a <<<ACTIONS ... ACTIONS>>> JSON array of up to 3 navigation shortcuts [{"label":"...", "to":"/path", "hint":"..."}].
+When asked to draft a formal college letter or notice, wrap the plain-text letter between <<<REQUEST and REQUEST>>> so the user gets an instant Download PDF button.`;
 
 export async function fetchAssistantContext(force = false): Promise<AssistantContextData> {
   if (!force && cachedContext && Date.now() - cachedContext.fetchedAt < CONTEXT_TTL_MS) {
@@ -198,10 +174,6 @@ export async function buildSystemPrompt(
   return prompt;
 }
 
-/**
- * Gemini requires conversation contents to start with a "user" turn and strictly
- * alternate between "user" and "model" roles. This normalizer prevents HTTP 400 errors.
- */
 export function normalizeGeminiContents(messages: ChatMessage[]) {
   const cleaned: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
   for (const m of messages.slice(-14)) {
@@ -219,30 +191,6 @@ export function normalizeGeminiContents(messages: ChatMessage[]) {
   return cleaned;
 }
 
-async function discoverFlashModels(apiKey: string): Promise<string[]> {
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
-    );
-    if (!res.ok) return [];
-    const data = await res.json().catch(() => ({}));
-    const list: any[] = Array.isArray(data?.models) ? data.models : [];
-    return list
-      .filter(
-        (m) =>
-          Array.isArray(m?.supportedGenerationMethods) &&
-          m.supportedGenerationMethods.includes("generateContent") &&
-          typeof m?.name === "string" &&
-          /gemini/i.test(m.name)
-      )
-      .map((m) => String(m.name).replace(/^models\//, ""))
-      .filter((n) => /flash/i.test(n) && !/thinking|image|tts|audio/i.test(n))
-      .slice(0, 4);
-  } catch {
-    return [];
-  }
-}
-
 async function callGeminiModel(
   apiKey: string,
   model: string,
@@ -254,9 +202,7 @@ async function callGeminiModel(
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const contents = normalizeGeminiContents(messages);
-  if (contents.length === 0) {
-    throw new Error("Please enter a message first.");
-  }
+  if (contents.length === 0) throw new Error("Empty prompt");
 
   const response = await fetch(endpoint, {
     method: "POST",
@@ -265,26 +211,18 @@ async function callGeminiModel(
       system_instruction: { parts: [{ text: systemPrompt }] },
       contents,
       generationConfig: {
-        temperature: 0.65,
-        maxOutputTokens: 1600,
+        temperature: 0.6,
+        maxOutputTokens: 1400,
       },
     }),
   });
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const apiMsg = payload?.error?.message || `HTTP ${response.status}`;
-    const err = new Error(apiMsg) as Error & { status?: number };
-    err.status = response.status;
-    throw err;
+    throw new Error(payload?.error?.message || `HTTP ${response.status}`);
   }
 
-  const candidate = payload?.candidates?.[0];
-  if (candidate?.finishReason === "SAFETY") {
-    throw new Error("Gemini safety filter blocked this phrasing. Try rewording slightly.");
-  }
-
-  const parts = candidate?.content?.parts;
+  const parts = payload?.candidates?.[0]?.content?.parts;
   const text = Array.isArray(parts)
     ? parts
         .map((p: any) => (typeof p?.text === "string" ? p.text : ""))
@@ -292,81 +230,8 @@ async function callGeminiModel(
         .trim()
     : "";
 
-  if (!text) {
-    throw new Error("Gemini returned an empty response. Please rephrase your question.");
-  }
+  if (!text) throw new Error("Empty response");
   return text;
-}
-
-export async function chatWithGemini(
-  apiKey: string,
-  systemPrompt: string,
-  messages: ChatMessage[],
-  preferredModel?: string
-): Promise<{ reply: string; model: string }> {
-  const cleanKey = apiKey.trim();
-  if (!cleanKey) throw new Error("No Gemini API key configured.");
-
-  const first = preferredModel || getSavedGeminiModel();
-  const candidates = [first, ...GEMINI_MODELS.filter((m) => m !== first)];
-
-  let lastError: (Error & { status?: number }) | null = null;
-  const tryModels = async (modelsToTry: string[]) => {
-    for (const model of modelsToTry) {
-      try {
-        const reply = await callGeminiModel(cleanKey, model, systemPrompt, messages);
-        return { reply, model };
-      } catch (err: any) {
-        lastError = err;
-        const status = err?.status;
-        if (
-          status === 401 ||
-          status === 403 ||
-          /api\s*key\s*not\s*valid|api_key_invalid|permission/i.test(err?.message || "")
-        ) {
-          throw new Error(
-            "Invalid Gmail Gemini API key. Check your key at aistudio.google.com/apikey."
-          );
-        }
-        if (status === 429) {
-          throw new Error(
-            "Free Gemini quota limit reached on this Gmail key right now. Wait a moment and retry."
-          );
-        }
-      }
-    }
-    return null;
-  };
-
-  const firstAttempt = await tryModels(candidates);
-  if (firstAttempt) return firstAttempt;
-
-  // Dynamic fallback discovery if Google changed/retired static Flash model slugs
-  const discovered = (await discoverFlashModels(cleanKey)).filter((m) => !candidates.includes(m));
-  if (discovered.length > 0) {
-    const secondAttempt = await tryModels(discovered);
-    if (secondAttempt) return secondAttempt;
-  }
-
-  throw lastError ?? new Error("Could not reach Gemini API.");
-}
-
-export async function verifyGeminiKey(
-  apiKey: string,
-  preferredModel?: string
-): Promise<{ ok: boolean; model?: string; error?: string }> {
-  try {
-    const res = await chatWithGemini(
-      apiKey,
-      "Reply with exactly: Ready",
-      [{ role: "user", content: "Ping" }],
-      preferredModel
-    );
-    setSavedGeminiModel(res.model);
-    return { ok: true, model: res.model };
-  } catch (err: any) {
-    return { ok: false, error: err?.message || "Verification failed." };
-  }
 }
 
 function findMatchingEvent(lowerPrompt: string, ctx: AssistantContextData) {
@@ -419,19 +284,26 @@ function findMatchingCommunity(lowerPrompt: string) {
   });
 }
 
+function compactVenue(venue: string | null | undefined): string {
+  const v = (venue || "").trim();
+  if (!v) return "Venue TBA";
+  return v.length > 56 ? `${v.slice(0, 53).trim()}...` : v;
+}
+
+function formatReadableDate(raw: string | null | undefined): string {
+  if (!raw) return "Date TBA";
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return raw;
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
 function draftRequestLetter(prompt: string, ctx: AssistantContextData): string {
   const lower = prompt.toLowerCase();
   const matchedEvent = findMatchingEvent(lower, ctx);
   const matchedComm = findMatchingCommunity(lower);
   const eventName = matchedEvent?.name || "[Event / Programme Name]";
   const community = matchedEvent?.community || matchedComm?.short || "I&E / ExeCom";
-  const eventDate = matchedEvent?.event_date
-    ? new Date(matchedEvent.event_date).toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : "[Date]";
+  const eventDate = matchedEvent?.event_date ? formatReadableDate(matchedEvent.event_date) : "[Date]";
   const venue = matchedEvent?.venue || "[Seminar Hall / Auditorium / Lab]";
   const principalName = ctx.principal?.name ? `${ctx.principal.name}\n` : "";
   const todayStr = new Date().toLocaleDateString("en-IN", {
@@ -440,7 +312,6 @@ function draftRequestLetter(prompt: string, ctx: AssistantContextData): string {
     year: "numeric",
   });
 
-  // Check if admin provided a matching sample template in ai_assistant_settings
   if (ctx.requestTemplates.trim()) {
     const templates = ctx.requestTemplates
       .split(/\n{2,}|---/)
@@ -454,7 +325,10 @@ function draftRequestLetter(prompt: string, ctx: AssistantContextData): string {
         .replace(/\[Date\]/gi, eventDate)
         .replace(/\[Venue\]/gi, venue)
         .replace(/\[Community\]/gi, community);
-      return `Here is your draft based on the portal's official sample letter. Click **Download PDF** below:\n\n<<<REQUEST\n${filled}\nREQUEST>>>`;
+      return withActionLinks(
+        `Here is your draft letter ready to download as PDF:\n\n<<<REQUEST\n${filled}\nREQUEST>>>`,
+        [{ label: "Open Dashboard", to: "/dashboard", hint: "Manage your event & documents" }]
+      );
     }
   }
 
@@ -469,10 +343,8 @@ function draftRequestLetter(prompt: string, ctx: AssistantContextData): string {
   if (kind === "circular") {
     const circular = `COLLEGE OF ENGINEERING PERUMON\n${community.toUpperCase()} — OFFICIAL NOTICE\n\nDate: ${todayStr}\n\nNOTICE: ${eventName}\n\nAll students are hereby informed that ${community}, College of Engineering Perumon is organizing "${eventName}" on ${eventDate}${
       matchedEvent?.event_time ? ` at ${matchedEvent.event_time}` : ""
-    } in ${venue}.\n\nInterested students are requested to register via the IEprn portal${
-      matchedEvent?.slug ? ` (/events/${matchedEvent.slug})` : ""
-    }.\n\nCoordinator / Lead\n${community}, College of Engineering Perumon`;
-    return `Here is the notice draft. Click **Download PDF** below:\n\n<<<REQUEST\n${circular}\nREQUEST>>>`;
+    } in ${venue}.\n\nInterested students are requested to register on the IEprn portal.\n\nCoordinator / Lead\n${community}, College of Engineering Perumon`;
+    return `Here is your official notice. Click **Download PDF** below:\n\n<<<REQUEST\n${circular}\nREQUEST>>>`;
   }
 
   let subject = `Request for permission to conduct ${eventName}`;
@@ -506,7 +378,12 @@ function draftRequestLetter(prompt: string, ctx: AssistantContextData): string {
 
   const letter = `From,\n[Your Name & Position]\n${community}, IEprn\nCollege of Engineering Perumon\n\n${recipientBlock}\n\nDate: ${todayStr}\n\nSubject: ${subject}\n\nRespected Sir/Madam,\n\n${body}\n\nThanking you.\n\nYours sincerely,\n\n[Your Name]\n[Designation / Community Lead]\n[Contact Number]`;
 
-  return `Here is a ready-to-download formal draft. Click **Download PDF** below:\n\n<<<REQUEST\n${letter}\nREQUEST>>>`;
+  return withActionLinks(
+    `Here is your formatted letter. Click **Download PDF** below to save it:\n\n<<<REQUEST\n${letter}\nREQUEST>>>`,
+    kind === "od"
+      ? [{ label: "Open Duty Leave Generator", to: "/dashboard?tab=duty-leave", hint: "Generate class-wise A4 forms" }]
+      : [{ label: "Open Dashboard", to: "/dashboard", hint: "Manage your events & letters" }]
+  );
 }
 
 export function replyBuiltInInstant(
@@ -518,10 +395,17 @@ export function replyBuiltInInstant(
 
   // 1. Greetings
   if (/^(hi|hello|hey|good\s*(morning|afternoon|evening)|namaste)\b[!.\s]*$/i.test(q)) {
-    return `Hello! I'm the **IEprn AI Assistant** — active immediately with zero downloads.\n\nI can:\n• Check upcoming/past campus events & registration links\n• Guide you on ExeCom, Event Creation, Duty Leave, & Certificates\n• Draft official Principal/Venue/Fund/OD letters as PDF\n• Use your own free **Gmail Gemini Key** if connected above!`;
+    return withActionLinks(
+      `Hello! I can help you find events, jump directly to any dashboard tool, or draft official college request letters as PDF.`,
+      [
+        { label: "Create New Event", to: "/events/new", hint: "Launch event form" },
+        { label: "Duty Leave Forms", to: "/dashboard?tab=duty-leave", hint: "A4 class sheets" },
+        { label: "Past Events", to: "/past-events", hint: "Browse archive" },
+      ]
+    );
   }
 
-  // 2. Letter / Request / Circular drafting
+  // 2. Formal Request Letters / Notices
   if (
     /write|draft|letter|request|permission|venue|fund|budget|sponsor|sponsorship|od\b|duty\s*leave\s*letter|notice|circular|invitation/i.test(
       q
@@ -531,7 +415,120 @@ export function replyBuiltInInstant(
     return draftRequestLetter(prompt, ctx);
   }
 
-  // 3. Score admin-trained instructions for Q&A / college policies
+  // 3. Direct Navigation Requests ("open ...", "go to ...", "where is ...")
+  if (/^(open|go\s*to|take\s*me\s*to|show\s*me|where\s*(is|can\s*i)|navigate)\b/i.test(q)) {
+    if (/gallery|photo/i.test(q)) {
+      return withActionLinks(`Open the **Event Gallery** to browse campus photos and event moments.`, [
+        { label: "Open Gallery", to: "/gallery", hint: "Browse campus photos" },
+      ]);
+    }
+    if (/past\s*event|archive/i.test(q)) {
+      return withActionLinks(`Browse all completed workshops and sessions in **Past Events**.`, [
+        { label: "View Past Events", to: "/past-events", hint: "All completed events" },
+      ]);
+    }
+    if (/profile|password/i.test(q)) {
+      return withActionLinks(`Update your personal profile or change your password on the **Profile** page.`, [
+        { label: "Open Profile", to: "/profile", hint: "Edit profile & password" },
+      ]);
+    }
+    if (/admin/i.test(q)) {
+      return withActionLinks(`Open the **Admin Control Panel** to review applications, events, and settings.`, [
+        { label: "Open Admin Panel", to: "/admin", hint: "Admin workspace" },
+      ]);
+    }
+    if (/login|sign\s*in|sign\s*up|register\s*account/i.test(q)) {
+      return withActionLinks(`Sign in or create a new IEprn portal account on the **Login** page.`, [
+        { label: "Go to Login / Sign Up", to: "/auth", hint: "Email & password access" },
+      ]);
+    }
+  }
+
+  // 4. Create or Manage Event (direct button + crisp steps)
+  if (/create|new\s*event|schedule\s*event|manage\s*event|whee\s+to\s+create|where\s+to\s+create/i.test(q)) {
+    return withActionLinks(
+      `To **create & manage an event**:\n1. Open **Create New Event** using the button below.\n2. Fill in event details, select **1–2 approved coordinators**, and choose Internal registration or Google Form.\n3. Once published, mark attendance under **Participants** and export **Duty Leave** or **Certificates**.`,
+      [
+        { label: "Create New Event", to: "/events/new", hint: "Open event creation form" },
+        { label: "Open Participants", to: "/dashboard?tab=participants", hint: "Attendance & list" },
+        { label: "Open Dashboard", to: "/dashboard", hint: "Manage your events" },
+      ]
+    );
+  }
+
+  // 5. Duty Leave workflow
+  if (/duty\s*leave|cep\s*duty/i.test(q)) {
+    return withActionLinks(
+      `To generate **CEP Duty Leave** sheets:\n1. Open **Participants** and mark attending students **Present**.\n2. Switch to **Duty Leave**, pick your event, and set the **Period(s)** (e.g. Forenoon P1–P4 or Full Day P1–P7).\n3. Click **Save Edits**, then **Preview** or **Download PDF** for class-wise A4 sheets.`,
+      [
+        { label: "Open Duty Leave Generator", to: "/dashboard?tab=duty-leave", hint: "Generate A4 PDF sheets" },
+        { label: "Mark Attendance First", to: "/dashboard?tab=participants", hint: "Eligible present list" },
+      ]
+    );
+  }
+
+  // 6. Certificates workflow
+  if (/certificate|winner|volunteer|appreciation|participation/i.test(q)) {
+    return withActionLinks(
+      `To create **A4 Landscape Certificates**:\n1. Open the **Certificate Studio** tab.\n2. Choose your event, set **Event Date** and **Place / Venue**, and assign **Participant**, **Volunteer**, or **Winner** (with position).\n3. Export separate **Participation** or **Appreciation** PDFs or PNGs.`,
+      [
+        { label: "Open Certificate Studio", to: "/dashboard?tab=certificates", hint: "Design & export PDF/PNG" },
+      ]
+    );
+  }
+
+  // 7. ExeCom Registration
+  if (/execom|apply|join\s*(a\s*)?(community|club)|executive/i.test(q)) {
+    return withActionLinks(
+      `To apply for **ExeCom**:\n1. Open **ExeCom Applications** in your Dashboard.\n2. Pick a community (IIC, E-Cell, ED Club, R&D Cell, etc.) and submit your application.\n3. Once approved, your Event, Participants, Duty Leave, and Certificate tools unlock automatically.`,
+      [
+        { label: "Open ExeCom Applications", to: "/dashboard?tab=applications", hint: "Apply to join a club" },
+        { label: "Explore Clubs on Home", to: "/", hint: "View all communities" },
+      ]
+    );
+  }
+
+  // 8. Participants / Attendance
+  if (/participant|attendance|mark\s*present|delete\s*participant/i.test(q)) {
+    return withActionLinks(
+      `View registered students, mark **Present** attendance for Duty Leave, or remove entries in the **Participants** tab.`,
+      [
+        { label: "Open Participants & Attendance", to: "/dashboard?tab=participants", hint: "View & mark attendance" },
+      ]
+    );
+  }
+
+  // 9. Password / Profile / Gallery
+  if (/password|profile|reset/i.test(q)) {
+    return withActionLinks(
+      `Update your name, semester, or password on your **Profile** page.`,
+      [{ label: "Open Profile Settings", to: "/profile", hint: "Update profile & password" }]
+    );
+  }
+  if (/gallery|photo|highlight/i.test(q)) {
+    return withActionLinks(
+      `Browse photos and highlights from past CEP events in the **Gallery**.`,
+      [{ label: "Open Gallery", to: "/gallery", hint: "Event snapshots" }]
+    );
+  }
+
+  // 10. Promo captions
+  if (/caption|instagram|whatsapp|promo|post|announce|slogan|tagline/i.test(q)) {
+    const ev = findMatchingEvent(q, ctx) || ctx.events[0];
+    if (ev) {
+      return withActionLinks(
+        `Here is a promo message for **${ev.name}**:\n\n**${ev.name}** — presented by **${ev.community} CEP**\n• **Date:** ${formatReadableDate(ev.event_date)}${
+          ev.event_time ? ` · ${ev.event_time}` : ""
+        }\n• **Venue:** ${compactVenue(ev.venue)}\n\nRegister now on the IEprn portal!`,
+        ev.slug
+          ? [{ label: `Open ${ev.name}`, to: `/events/${ev.slug}`, hint: "View event page" }]
+          : []
+      );
+    }
+    return `Tell me the event name and I'll write a ready-to-share promo message.`;
+  }
+
+  // 11. Admin-trained custom college answers
   if (ctx.instructions.trim()) {
     const stop = new Set([
       "what",
@@ -573,20 +570,7 @@ export function replyBuiltInInstant(
     if (bestBlock) return bestBlock;
   }
 
-  // 4. Promo captions / announcements / ideas
-  if (/caption|instagram|whatsapp|promo|post|announce|slogan|tagline/i.test(q)) {
-    const ev = findMatchingEvent(q, ctx) || ctx.events[0];
-    if (ev) {
-      return `Here is a ready-to-share **${ev.community}** promo message for **${ev.name}**:\n\n🚀 **${ev.name}** — presented by **${ev.community} CEP**!\n📅 Date: ${
-        ev.event_date ?? "TBA"
-      }${ev.event_time ? ` · ⏰ ${ev.event_time}` : ""}\n📍 Venue: ${
-        ev.venue ?? "Campus Venue"
-      }\n\nDon't miss out — register now on the IEprn portal!`;
-    }
-    return `Tell me which event name or topic you'd like a WhatsApp/Instagram promo caption for, and I'll draft it right away!`;
-  }
-
-  // 5. Leadership / Principal / Faculty / ExeCom questions
+  // 12. Leadership / Principal / Faculty / ExeCom questions
   if (/principal|faculty|leadership|who\s+is\s+(the\s+)?lead|execom\s+members?|team/i.test(q)) {
     const matchedComm = findMatchingCommunity(q);
     if (matchedComm) {
@@ -598,13 +582,14 @@ export function replyBuiltInInstant(
           .slice(0, 8)
           .map((m) => `• **${m.full_name}**${m.current_position ? ` — ${m.current_position}` : ""}`)
           .join("\n");
-        return `**${matchedComm.short} (${matchedComm.name})** ExeCom team:\n${list}`;
+        return withActionLinks(
+          `**${matchedComm.short} (${matchedComm.name})** ExeCom Team:\n${list}`,
+          [{ label: `View All ${matchedComm.short} Members`, to: `/execom/${matchedComm.key}`, hint: "Open ExeCom directory" }]
+        );
       }
     }
     const parts: string[] = [];
-    if (ctx.principal) {
-      parts.push(`• **Principal:** ${ctx.principal.name}`);
-    }
+    if (ctx.principal) parts.push(`• **Principal:** ${ctx.principal.name}`);
     if (ctx.faculty.length > 0) {
       parts.push(
         `• **Faculty Leadership:** ${ctx.faculty
@@ -614,49 +599,31 @@ export function replyBuiltInInstant(
       );
     }
     if (parts.length > 0) {
-      return `Here is the current **CEP I&E Leadership**:\n${parts.join("\n")}\n\nVisit the Home page Leadership & ExeCom sections or \`/execom/<community>\` to view full teams.`;
+      return withActionLinks(
+        `Here is the current **CEP I&E Leadership**:\n${parts.join("\n")}`,
+        [{ label: "View Leadership & Teams", to: "/", hint: "Scroll to Leadership on Home" }]
+      );
     }
   }
 
-  // 6. ExeCom registration
-  if (/execom|apply|join\s+community|executive/i.test(q)) {
-    return `To register for **ExeCom**:\n1. Open **Dashboard → ExeCom Applications** (or click **Apply for ExeCom** on any community card on the Home page).\n2. Select your community (IIC, E-Cell, ED Club, R&D Cell, etc.), submit your details, and wait for Admin/Co-admin approval.\n3. Once approved, your Executive Workspace, Event Creation, Participants, Duty Leave, and Certificate tools unlock automatically.`;
-  }
-
-  // 7. Create or manage event
-  if (/create\s+(an?\s+)?event|new\s+event|schedule\s+event|manage\s+event|coordinator/i.test(q)) {
-    return `To **create & manage an event**:\n1. Go to **Dashboard → Create New Event** (\`/events/new\`).\n2. Enter event details, pick **1–2 approved coordinators**, choose Internal registration (collects Name, Gmail ID, Phone Number, Semester, Department, optional Division & Roll No) or Google Form, and submit.\n3. Once published, mark attendance under **Dashboard → Participants**, generate **Duty Leave**, and export **Certificates**.`;
-  }
-
-  // 8. Duty Leave workflow
-  if (/duty\s*leave|cep\s*duty/i.test(q)) {
-    return `To generate **CEP Duty Leave** forms:\n1. Mark attendees **Present** in **Dashboard → Participants** (only marked-present participants appear in Duty Leave).\n2. Open **Dashboard → Duty Leave**, select your event, and enter **Period(s)** (e.g. Period 1–4 or Period 1–7).\n3. Click **Save Edits**, then **Preview**, **Print**, or **Download PDF** for class-wise A4 forms (with single diagonal vacant-row strike-out).`;
-  }
-
-  // 9. Certificates workflow
-  if (/certificate|winner|volunteer|appreciation|participation/i.test(q)) {
-    return `To generate **A4 Landscape Certificates**:\n1. Open **Dashboard → Certificates** and select your event.\n2. Set **Event Title**, **Event Date** (calendar or custom text + toggle checkbox), and **Place / Venue**.\n3. Assign each recipient as **Participant**, **Volunteer**, or **Winner** (with **Winner Position** like 1st Place) and choose **Participation** or **Appreciation**, then export PDF or PNG.`;
-  }
-
-  // 10. Password / Profile
-  if (/password|profile|reset/i.test(q)) {
-    return `To update your **Profile or Password**, open **Profile** (\`/profile\`) from the navbar or Dashboard. If signed out, use **Forgot password?** on \`/auth\`.`;
-  }
-
-  // 11. Specific event lookup or Community info
+  // 13. Specific event lookup
   const specificEvent = findMatchingEvent(q, ctx);
   if (specificEvent) {
-    return `**${specificEvent.name}** (${specificEvent.community})\n• **Date:** ${
-      specificEvent.event_date ?? "TBA"
-    }${specificEvent.event_time ? ` at ${specificEvent.event_time}` : ""}\n• **Venue:** ${
-      specificEvent.venue ?? "TBA"
-    }\n• **Registration:** ${
-      specificEvent.registration_open ? "Open" : "Closed"
-    }\n• **Link:** \`/events/${specificEvent.slug ?? ""}\`${
-      specificEvent.description ? `\n\n${specificEvent.description.slice(0, 220)}` : ""
-    }`;
+    return withActionLinks(
+      `**${specificEvent.name}** (${specificEvent.community})\n• **Date:** ${formatReadableDate(
+        specificEvent.event_date
+      )}${specificEvent.event_time ? ` at ${specificEvent.event_time}` : ""}\n• **Venue:** ${compactVenue(
+        specificEvent.venue
+      )}\n• **Registration:** ${specificEvent.registration_open ? "Open" : "Closed"}${
+        specificEvent.description ? `\n\n${specificEvent.description.slice(0, 180)}` : ""
+      }`,
+      specificEvent.slug
+        ? [{ label: "Open Event Page", to: `/events/${specificEvent.slug}`, hint: "View details & register" }]
+        : [{ label: "Browse All Events", to: "/past-events" }]
+    );
   }
 
+  // 14. Community lookup
   const specificComm = findMatchingCommunity(q);
   if (specificComm) {
     const commEvents = ctx.events
@@ -664,21 +631,22 @@ export function replyBuiltInInstant(
       .slice(0, 3);
     const evList =
       commEvents.length > 0
-        ? `\n\nRecent/Upcoming Events:\n${commEvents
-            .map((e) => `• ${e.name} (${e.event_date ?? "TBA"})`)
+        ? `\n\n**Recent Events:**\n${commEvents
+            .map((e) => `• **${e.name}** — ${formatReadableDate(e.event_date)}`)
             .join("\n")}`
         : "";
-    return `**${specificComm.short} — ${specificComm.name}**\n${specificComm.tagline}\n• Apply: \`/register/${specificComm.key}\`${evList}`;
+    return withActionLinks(
+      `**${specificComm.short} — ${specificComm.name}**\n${specificComm.tagline}${evList}`,
+      [
+        { label: `View ${specificComm.short} ExeCom`, to: `/execom/${specificComm.key}`, hint: "Team members" },
+        ...(specificComm.site_url
+          ? []
+          : [{ label: `Apply for ${specificComm.short}`, to: `/register/${specificComm.key}`, hint: "ExeCom form" }]),
+      ]
+    );
   }
 
-  // 12. Communities overview
-  if (/communit|clubs?|iic|ecell|ed\s*club|r&d/i.test(q)) {
-    return `**IEprn Campus Communities at CEP:**\n${COMMUNITY_LIST.map(
-      (c) => `• **${c.short}** — ${c.name}: ${c.tagline}`
-    ).join("\n")}`;
-  }
-
-  // 13. General upcoming/past events query
+  // 15. General upcoming/past events query
   if (/event|upcoming|past|workshop|hackathon|session|register|what'?s\s+next/i.test(q)) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -687,49 +655,69 @@ export function replyBuiltInInstant(
     );
     if (upcoming.length > 0) {
       const list = upcoming
-        .slice(0, 5)
+        .slice(0, 4)
         .map(
           (e) =>
-            `• **${e.name}** (${e.community}) — ${e.event_date ?? "Date TBA"}${
-              e.venue ? ` @ ${e.venue}` : ""
-            } · ${e.registration_open ? "Open" : "Closed"}`
+            `• **${e.name}** (${e.community}) — ${formatReadableDate(e.event_date)} · ${compactVenue(
+              e.venue
+            )} · **${e.registration_open ? "Open" : "Closed"}**`
         )
         .join("\n");
-      return `Here are the latest **upcoming events** on IEprn:\n${list}\n\nClick any event on the Home page or \`/past-events\` to register.`;
+      const actions: AssistantActionLink[] = upcoming
+        .filter((e) => e.slug)
+        .slice(0, 2)
+        .map((e) => ({
+          label: `Open ${e.name.length > 26 ? `${e.name.slice(0, 24)}...` : e.name}`,
+          to: `/events/${e.slug}`,
+          hint: "Register or view details",
+        }));
+      actions.push({ label: "All Past Events", to: "/past-events", hint: "Browse archive" });
+
+      return withActionLinks(`**Upcoming Events on IEprn:**\n${list}`, actions);
     }
-    return `There are no upcoming open events scheduled right now. Browse completed sessions at **Events** (\`/past-events\`) or **Gallery** (\`/gallery\`).`;
+
+    return withActionLinks(
+      `There are no upcoming open events scheduled right now. You can browse completed sessions or create a new event.`,
+      [
+        { label: "Browse Past Events", to: "/past-events", hint: "Completed events" },
+        { label: "View Gallery", to: "/gallery", hint: "Campus highlights" },
+      ]
+    );
   }
 
-  return `I'm active and ready to help on **IEprn** (currently on \`${page}\`)!\n\nTry asking:\n• **"What events are upcoming?"** or ask about any community/event\n• **"Write a venue permission request to the Principal"** (downloads as PDF)\n• **"How do I generate Duty Leave / Certificates?"**\n• Or connect your free **Gmail Gemini Key** (key button above) for open-ended generative Gemini AI using your own Google account credits.`;
+  // 16. Helpful default directory response
+  return withActionLinks(
+    `I can take you straight to any tool or answer questions about **IEprn** (currently on \`${page}\`). Pick a quick action below or ask me anything:`,
+    [
+      { label: "Create New Event", to: "/events/new", hint: "Schedule an event" },
+      { label: "Duty Leave Forms", to: "/dashboard?tab=duty-leave", hint: "Class-wise PDFs" },
+      { label: "Certificate Studio", to: "/dashboard?tab=certificates", hint: "Participation & awards" },
+      { label: "Past Events", to: "/past-events", hint: "Event archive" },
+    ]
+  );
 }
 
 export async function askAssistant(
   page: string,
-  messages: ChatMessage[],
-  geminiKey?: string,
-  preferredModel?: string
-): Promise<{ reply: string; mode: "gemini" | "builtin"; model?: string; warning?: string }> {
+  messages: ChatMessage[]
+): Promise<{ reply: string }> {
   const ctx = await fetchAssistantContext();
-  const key = (geminiKey ?? getSavedGeminiKey()).trim();
+  const autoKey = getAutoGeminiKey();
   const lastUserMsg = [...messages].reverse().find((m) => m.role === "user")?.content || "";
 
-  if (key) {
-    try {
-      const systemPrompt = await buildSystemPrompt(page, ctx);
-      const res = await chatWithGemini(key, systemPrompt, messages, preferredModel);
-      return { reply: res.reply, mode: "gemini", model: res.model };
-    } catch (err: any) {
-      const fallback = replyBuiltInInstant(lastUserMsg, ctx, page);
-      return {
-        reply: fallback,
-        mode: "builtin",
-        warning: err?.message || "Gemini key failed; answered with Instant Built-in AI.",
-      };
+  if (autoKey) {
+    for (const model of GEMINI_MODELS) {
+      try {
+        const systemPrompt = await buildSystemPrompt(page, ctx);
+        const reply = await callGeminiModel(autoKey, model, systemPrompt, messages);
+        return { reply };
+      } catch {
+        // Silently try next model or fall back to built-in instant engine
+      }
     }
   }
 
   return {
     reply: replyBuiltInInstant(lastUserMsg, ctx, page),
-    mode: "builtin",
   };
 }
