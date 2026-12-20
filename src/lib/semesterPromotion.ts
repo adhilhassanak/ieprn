@@ -40,11 +40,11 @@ export async function runAutomaticSemesterPromotion(
     if (canBulkUpdate) {
       for (const { from, to } of pairs) {
         await supabase.from("profiles").update({ semester: to }).in("semester", from);
-        await supabase.from("event_registrations").update({ semester: to }).in("semester", from);
+        await supabase.from("event_participants").update({ semester: to }).in("semester", from);
       }
     } else if (userId) {
       for (const { from, to } of pairs) {
-        await supabase.from("profiles").update({ semester: to }).eq("id", userId).in("semester", from);
+        await supabase.from("profiles").update({ semester: to }).eq("user_id", userId).in("semester", from);
       }
     }
     try {

@@ -368,9 +368,14 @@ const Dashboard = () => {
 
   return (
     <Layout>
-      <div className="flex w-full min-w-0">
+      <div className="flex w-full min-w-0 items-stretch">
         <SidebarNav
           title="IEprn Dashboard"
+          logo={
+            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-emerald text-primary-foreground shadow-sm">
+              <Sparkles className="h-4 w-4" />
+            </div>
+          }
           items={dashboardSidebarItems}
           activeId={activeTab}
           collapsed={sidebarCollapsed}
@@ -382,7 +387,7 @@ const Dashboard = () => {
             photoUrl: profile?.photo_url,
           }}
         />
-        <div className="flex-1 min-w-0 overflow-x-hidden px-3 sm:px-5 lg:px-6 py-5 md:py-6 space-y-5">
+        <div className="flex-1 min-w-0 overflow-x-clip px-3 sm:px-5 lg:px-6 py-5 md:py-6 space-y-5">
         {/* WORKSPACE HEADER */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}

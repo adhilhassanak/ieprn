@@ -48,7 +48,7 @@ export const SidebarNav = ({
     <aside
       onMouseEnter={() => onHoverChange?.(true)}
       onMouseLeave={() => onHoverChange?.(false)}
-      className={`hidden md:flex sticky top-16 h-[calc(100vh-4rem)] shrink-0 z-30 flex-col border-r border-slate-200 bg-white text-slate-700 transition-all duration-300 dark:border-slate-700/60 dark:bg-[#292C3D] dark:text-slate-200 ${
+      className={`hidden md:flex sticky top-14 sm:top-16 h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)] shrink-0 z-30 flex-col border-r border-slate-200 bg-white text-slate-700 transition-[width] duration-300 ease-in-out dark:border-slate-700/60 dark:bg-[#292C3D] dark:text-slate-200 ${
         collapsed ? "w-[80px]" : "w-[260px]"
       }`}
     >
@@ -76,11 +76,12 @@ export const SidebarNav = ({
       </div>
 
       {/* Navigation Items */}
-      <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 space-y-1">
         {items.map((item) => {
-          const isActive = activeId === item.id;
           const hasChildren = Boolean(item.children && item.children.length > 0);
-          const isGroupOpen = openGroups[item.id] ?? isActive;
+          const hasActiveChild = hasChildren && item.children!.some((sub) => sub.active);
+          const isActive = activeId === item.id || hasActiveChild;
+          const isGroupOpen = openGroups[item.id] ?? hasActiveChild;
 
           return (
             <div key={item.id}>

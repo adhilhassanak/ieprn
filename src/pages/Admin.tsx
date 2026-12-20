@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
 import {
   CheckCircle2,
@@ -126,6 +127,7 @@ const ADMIN_NAV_GROUPS: {
 ];
 
 const Admin = () => {
+  const { user } = useAuth();
   const [regs, setRegs] = useState<any[]>([]);
   const [events, setEvents] = useState<any[]>([]);
   const [positions, setPositions] = useState<any[]>([]);
@@ -308,37 +310,74 @@ const Admin = () => {
   const profileMap = Object.fromEntries(profiles.map((p) => [p.user_id, p]));
 
   const pendingCount = stat("pending");
+  const pendingEventsCount = events.filter((e) => e.status === "pending").length;
+  const adminProfile = user ? profileMap[user.id] : undefined;
+
+  const GROUP_ICONS: Record<string, LucideIcon> = {
+    Members: Users,
+    "Events & Calendar": CalendarDays,
+    Content: Image,
+    System: Settings,
+  };
+
+  const adminSidebarItems: SidebarNavItem[] = ADMIN_NAV_GROUPS.map((group) => {
+    const GroupIcon = GROUP_ICONS[group.label] ?? ClipboardList;
+    const groupBadge =
+      group.label === "Members" && pendingCount > 0
+        ? pendingCount
+        : group.label === "Events & Calendar" && pendingEventsCount > 0
+        ? pendingEventsCount
+        : undefined;
+    return {
+      id: `group-${group.label}`,
+      label: group.label,
+      icon: <GroupIcon className="h-4 w-4" />,
+      badge: groupBadge,
+      onClick: () => {
+        if (sidebarCollapsed && group.items[0]) {
+          setActiveTab(group.items[0].value);
+        }
+      },
+      children: group.items.map((item) => ({
+        id: item.value,
+        label:
+          item.value === "regs" && pendingCount > 0
+            ? `${item.label} (${pendingCount})`
+            : item.value === "events" && pendingEventsCount > 0
+            ? `${item.label} (${pendingEventsCount})`
+            : item.label,
+        active: activeTab === item.value,
+        onClick: () => setActiveTab(item.value),
+      })),
+    };
+  });
 
   return (
     <div className="min-h-screen flex flex-col">
       <AnimatedBackground />
       <Navbar />
 
-      <div className="flex w-full min-w-0 flex-1">
+      <div className="flex w-full min-w-0 flex-1 items-stretch">
         <SidebarNav
           title="Admin Panel"
-          items={ADMIN_TABS.map((t): SidebarNavItem => {
-            const Icon = t.icon;
-            return {
-              id: t.key,
-              label: t.label,
-              icon: <Icon className="h-4 w-4" />,
-              badge:
-                t.key === "applications" && pendingCount > 0
-                  ? pendingCount
-                  : t.key === "events" && pendingEventsCount > 0
-                  ? pendingEventsCount
-                  : undefined,
-              onClick: () => setActiveTab(t.key),
-            };
-          })}
+          logo={
+            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-emerald text-primary-foreground shadow-sm">
+              <Shield className="h-4 w-4" />
+            </div>
+          }
+          items={adminSidebarItems}
           activeId={activeTab}
           collapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
           onHoverChange={(hovered) => setSidebarCollapsed(!hovered)}
           user={{
-            name: (user?.user_metadata as any)?.full_name || user?.email || "Admin",
+            name:
+              adminProfile?.full_name ||
+              (user?.user_metadata as any)?.full_name ||
+              user?.email ||
+              "Admin",
             email: user?.email,
+            photoUrl: adminProfile?.photo_url ?? null,
           }}
         />
         <Tabs
@@ -351,10 +390,7 @@ const Admin = () => {
           aria-label="Admin sections"
           className="md:hidden border-b border-border bg-background/95 backdrop-blur-md p-3 z-30"
         >
-          <div className="mb-2 flex items-center justify-between gap-2 lg:mb-3">
-            <span className="hidden lg:inline px-2.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              Admin Menu
-            </span>
+          <div className="mb-2 flex items-center justify-between gap-2">
             <Button
               type="button"
               variant="outline"
@@ -362,7 +398,7 @@ const Admin = () => {
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? "Close admin menu" : "Open admin menu"}
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="h-9 w-full justify-between bg-card lg:hidden"
+              className="h-9 w-full justify-between bg-card"
             >
               <span className="flex items-center gap-2 truncate font-medium">
                 <Menu className="h-4 w-4 text-primary" />
@@ -374,8 +410,8 @@ const Admin = () => {
 
           <div
             className={`${
-              mobileMenuOpen ? "flex" : "hidden lg:flex"
-            } max-h-[65vh] overflow-y-auto flex-col gap-4 pt-1 lg:max-h-none lg:overflow-visible`}
+              mobileMenuOpen ? "flex" : "hidden"
+            } max-h-[65vh] overflow-y-auto flex-col gap-4 pt-1`}
           >
             {ADMIN_NAV_GROUPS.map((group) => (
               <div key={group.label} className="flex flex-col gap-1">
@@ -432,9 +468,9 @@ const Admin = () => {
         </aside>
 
         {/* RIGHT SCROLLING CONTENT AREA */}
-        <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+        <div className="flex-1 flex flex-col min-w-0 overflow-x-clip">
           <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 md:py-8 max-w-6xl w-full mx-auto space-y-6">
-            {activeTab === "applications" && (
+            {activeTab === "regs" && (
               <div>
                 <BackButton />
                 <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
