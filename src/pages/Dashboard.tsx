@@ -368,24 +368,21 @@ const Dashboard = () => {
 
   return (
     <Layout>
-      <SidebarNav
-        title="IEprn Dashboard"
-        items={dashboardSidebarItems}
-        activeId={activeTab}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
-        onHoverChange={(hovered) => setSidebarCollapsed(!hovered)}
-        user={{
-          name: displayName,
-          email: user?.email,
-          photoUrl: profile?.photo_url,
-        }}
-      />
-      <div
-        className={`w-full max-w-none px-3 sm:px-5 lg:px-6 py-5 md:py-6 space-y-5 transition-all duration-300 ${
-          sidebarCollapsed ? "md:pl-[96px]" : "md:pl-[276px]"
-        }`}
-      >
+      <div className="flex w-full min-w-0">
+        <SidebarNav
+          title="IEprn Dashboard"
+          items={dashboardSidebarItems}
+          activeId={activeTab}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+          onHoverChange={(hovered) => setSidebarCollapsed(!hovered)}
+          user={{
+            name: displayName,
+            email: user?.email,
+            photoUrl: profile?.photo_url,
+          }}
+        />
+        <div className="flex-1 min-w-0 overflow-x-hidden px-3 sm:px-5 lg:px-6 py-5 md:py-6 space-y-5">
         {/* WORKSPACE HEADER */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -1086,6 +1083,7 @@ const Dashboard = () => {
             </TabsContent>
           )}
         </Tabs>
+      </div>
       </div>
     </Layout>
   );

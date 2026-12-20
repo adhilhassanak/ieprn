@@ -48,7 +48,7 @@ export const SidebarNav = ({
     <aside
       onMouseEnter={() => onHoverChange?.(true)}
       onMouseLeave={() => onHoverChange?.(false)}
-      className={`hidden md:flex fixed left-0 top-16 bottom-0 z-30 flex-col border-r border-slate-200 bg-white text-slate-700 transition-all duration-300 dark:border-slate-700/60 dark:bg-[#292C3D] dark:text-slate-200 ${
+      className={`hidden md:flex sticky top-16 h-[calc(100vh-4rem)] shrink-0 z-30 flex-col border-r border-slate-200 bg-white text-slate-700 transition-all duration-300 dark:border-slate-700/60 dark:bg-[#292C3D] dark:text-slate-200 ${
         collapsed ? "w-[80px]" : "w-[260px]"
       }`}
     >

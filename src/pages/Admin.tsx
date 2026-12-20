@@ -314,37 +314,38 @@ const Admin = () => {
       <AnimatedBackground />
       <Navbar />
 
-      <SidebarNav
-        title="Admin Panel"
-        items={ADMIN_TABS.map((t): SidebarNavItem => {
-          const Icon = t.icon;
-          return {
-            id: t.key,
-            label: t.label,
-            icon: <Icon className="h-4 w-4" />,
-            badge:
-              t.key === "applications" && pendingCount > 0
-                ? pendingCount
-                : t.key === "events" && pendingEventsCount > 0
-                ? pendingEventsCount
-                : undefined,
-            onClick: () => setActiveTab(t.key),
-          };
-        })}
-        activeId={activeTab}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
-        onHoverChange={(hovered) => setSidebarCollapsed(!hovered)}
-        user={{
-          name: user?.full_name || user?.email || "Admin",
-          email: user?.email,
-        }}
-      />
-      <Tabs
-        value={activeTab}
-        onValueChange={(value) => setActiveTab(value as AdminTabKey)}
-        className="flex-1 flex flex-col"
-      >
+      <div className="flex w-full min-w-0 flex-1">
+        <SidebarNav
+          title="Admin Panel"
+          items={ADMIN_TABS.map((t): SidebarNavItem => {
+            const Icon = t.icon;
+            return {
+              id: t.key,
+              label: t.label,
+              icon: <Icon className="h-4 w-4" />,
+              badge:
+                t.key === "applications" && pendingCount > 0
+                  ? pendingCount
+                  : t.key === "events" && pendingEventsCount > 0
+                  ? pendingEventsCount
+                  : undefined,
+              onClick: () => setActiveTab(t.key),
+            };
+          })}
+          activeId={activeTab}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+          onHoverChange={(hovered) => setSidebarCollapsed(!hovered)}
+          user={{
+            name: (user?.user_metadata as any)?.full_name || user?.email || "Admin",
+            email: user?.email,
+          }}
+        />
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as AdminTabKey)}
+          className="flex-1 min-w-0 flex flex-col"
+        >
         {/* MOBILE MENUBAR */}
         <aside
           aria-label="Admin sections"
@@ -431,11 +432,7 @@ const Admin = () => {
         </aside>
 
         {/* RIGHT SCROLLING CONTENT AREA */}
-        <div
-          className={`flex-1 flex flex-col min-w-0 transition-all duration-300 ${
-            sidebarCollapsed ? "md:pl-[80px]" : "md:pl-[260px]"
-          }`}
-        >
+        <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
           <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 md:py-8 max-w-6xl w-full mx-auto space-y-6">
             {activeTab === "applications" && (
               <div>
@@ -1160,6 +1157,7 @@ const Admin = () => {
           <Footer />
         </div>
       </Tabs>
+      </div>
 
       <EditApplicationDialog
         open={editOpen}
