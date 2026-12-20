@@ -190,7 +190,9 @@ const EventManage = () => {
     if (kind === "pdf" && file.type !== "application/pdf") return toast({ title: "Must be a PDF", variant: "destructive" });
     const uploadFile = kind === "poster"
       ? await compressImageFile(file, {
-          targetKb: 1,
+          targetKb: 500,
+          maxWidth: 1600,
+          maxHeight: 1600,
           onProgress: (msg) => toast({ title: "Compressing...", description: msg }),
         })
       : file;

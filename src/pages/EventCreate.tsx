@@ -47,6 +47,8 @@ const EventCreate = () => {
   const [collaborators, setCollaborators] = useState<string[]>([]);
   const [visibleTo, setVisibleTo] = useState<string[]>(["IIC"]);
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [isPaidEvent, setIsPaidEvent] = useState(false);
+  const [registrationFee, setRegistrationFee] = useState("");
   const [form, setForm] = useState({
     name: "",
     description: "",
@@ -81,8 +83,8 @@ const EventCreate = () => {
 
   const onPoster = async (f: File | null) => {
     if (!f) return;
-    toast({ title: "Compressing...", description: `Compressing ${f.name} to ~1 KB...` });
-    const compressed = await compressImageFile(f, { targetKb: 1 });
+    toast({ title: "Compressing...", description: `Compressing ${f.name} to <=500 KB...` });
+    const compressed = await compressImageFile(f, { targetKb: 500, maxWidth: 1600, maxHeight: 1600 });
     setPoster(compressed);
     setPosterPreview(URL.createObjectURL(compressed));
     toast({
@@ -128,7 +130,9 @@ const EventCreate = () => {
 
       if (poster) {
         const compressedPoster = await compressImageFile(poster, {
-          targetKb: 1,
+          targetKb: 500,
+          maxWidth: 1600,
+          maxHeight: 1600,
           onProgress: (msg) => toast({ title: "Compressing...", description: msg }),
         });
         const path = `${user.id}/${Date.now()}-${compressedPoster.name.replace(/[^a-z0-9.\-]/gi, "_")}`;

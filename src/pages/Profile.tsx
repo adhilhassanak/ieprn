@@ -47,7 +47,7 @@ const Profile = () => {
       let newPhotoUrl: string | null = null;
       if (photoFile) {
         const compressedPhoto = await compressImageFile(photoFile, {
-          targetKb: 1,
+          targetKb: 10,
           onProgress: (msg) => toast({ title: "Compressing...", description: msg }),
         });
         const ext = compressedPhoto.name.split(".").pop() || "webp";

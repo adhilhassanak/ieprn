@@ -388,6 +388,28 @@ const Coordinator = () => {
                             {m.rollNo && (
                               <div className="text-[11px] text-muted-foreground">Roll: {m.rollNo}</div>
                             )}
+                            {(() => {
+                              const ans = p?.answers && typeof p.answers === "object" ? p.answers : {};
+                              const urls = Object.values(ans).filter(
+                                (v): v is string => typeof v === "string" && /^https?:\/\//i.test(v)
+                              );
+                              if (urls.length === 0) return null;
+                              return (
+                                <div className="mt-1 flex flex-wrap gap-1.5">
+                                  {urls.map((u, idx) => (
+                                    <a
+                                      key={idx}
+                                      href={u}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary hover:bg-primary/20"
+                                    >
+                                      View Screenshot{urls.length > 1 ? ` ${idx + 1}` : ""}
+                                    </a>
+                                  ))}
+                                </div>
+                              );
+                            })()}
                           </td>
                           <td className="py-3 px-4 text-right">
                             <div className="inline-flex items-center justify-end gap-1.5">

@@ -51,7 +51,7 @@ export const ImageUploadPanel = () => {
     let ok = 0;
     for (const file of arr) {
       const compressed = await compressImageFile(file, {
-        targetKb: 1,
+        targetKb: 10,
         onProgress: (msg) => toast({ title: "Compressing...", description: msg }),
       });
       const path = `${eventId}/${Date.now()}-${compressed.name.replace(/\s+/g, "_")}`;

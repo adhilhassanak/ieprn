@@ -8,6 +8,7 @@ import { toast } from "@/hooks/use-toast";
 import { HardDrive, Trash2, RefreshCw } from "lucide-react";
 
 type Stat = { bucket_id: string; file_count: number; total_bytes: number };
+type StoredFile = { path: string; name: string; size: number };
 
 const FREE_TIER_BYTES = 1024 * 1024 * 1024; // 1 GB reference
 
@@ -20,6 +21,7 @@ const fmt = (bytes: number) => {
 
 export const StorageMonitor = () => {
   const [stats, setStats] = useState<Stat[]>([]);
+  const [files, setFiles] = useState<StoredFile[]>([]);
   const [loading, setLoading] = useState(false);
   const [days, setDays] = useState(365);
 
@@ -28,7 +30,40 @@ export const StorageMonitor = () => {
     const { data, error } = await supabase.rpc("get_storage_stats");
     if (error) toast({ title: "Failed to load stats", description: error.message, variant: "destructive" });
     setStats((data as Stat[]) ?? []);
+
+    // List uploaded event & registration images in event-posters
+    const collected: StoredFile[] = [];
+    const { data: rootItems } = await supabase.storage.from("event-posters").list("", { limit: 100 });
+    for (const item of rootItems ?? []) {
+      if (item.id === null) {
+        const { data: subItems } = await supabase.storage.from("event-posters").list(item.name, { limit: 100 });
+        for (const sub of subItems ?? []) {
+          if (sub.id !== null) {
+            collected.push({
+              path: `${item.name}/${sub.name}`,
+              name: sub.name,
+              size: Number((sub.metadata as any)?.size || 0),
+            });
+          }
+        }
+      } else {
+        collected.push({
+          path: item.name,
+          name: item.name,
+          size: Number((item.metadata as any)?.size || 0),
+        });
+      }
+    }
+    setFiles(collected);
     setLoading(false);
+  };
+
+  const deleteFile = async (path: string) => {
+    if (!confirm(`Delete ${path}?`)) return;
+    const { error } = await supabase.storage.from("event-posters").remove([path]);
+    if (error) return toast({ title: "Delete failed", description: error.message, variant: "destructive" });
+    toast({ title: "Deleted", description: path });
+    setFiles((prev) => prev.filter((f) => f.path !== path));
   };
 
   useEffect(() => { load(); }, []);
@@ -47,6 +82,38 @@ export const StorageMonitor = () => {
 
   return (
     <div className="space-y-6">
+      <div className="glass-card rounded-2xl p-6">
+        <h3 className="font-semibold flex items-center gap-2">
+          <HardDrive className="h-4 w-4 text-primary" />
+          Uploaded Event &amp; Registration Images ({files.length})
+        </h3>
+        <p className="text-xs text-muted-foreground mt-1">
+          Delete individual uploaded posters or registration images from storage.
+        </p>
+        {files.length === 0 ? (
+          <p className="text-xs text-muted-foreground mt-3">No uploaded images found.</p>
+        ) : (
+          <div className="mt-3 max-h-64 overflow-y-auto divide-y divide-border/60 rounded-xl border border-border">
+            {files.map((f) => (
+              <div key={f.path} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                <div className="min-w-0">
+                  <div className="font-medium truncate">{f.name}</div>
+                  <div className="text-[11px] text-muted-foreground truncate">{f.path} · {fmt(f.size)}</div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 px-2 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
+                  onClick={() => deleteFile(f.path)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <div className="glass-card rounded-2xl p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
@@ -77,6 +144,38 @@ export const StorageMonitor = () => {
             <div className="text-center text-muted-foreground py-6 text-sm">No files uploaded yet.</div>
           )}
         </div>
+      </div>
+
+      <div className="glass-card rounded-2xl p-6">
+        <h3 className="font-semibold flex items-center gap-2">
+          <HardDrive className="h-4 w-4 text-primary" />
+          Uploaded Event &amp; Registration Images ({files.length})
+        </h3>
+        <p className="text-xs text-muted-foreground mt-1">
+          Delete individual uploaded posters or registration images from storage.
+        </p>
+        {files.length === 0 ? (
+          <p className="text-xs text-muted-foreground mt-3">No uploaded images found.</p>
+        ) : (
+          <div className="mt-3 max-h-64 overflow-y-auto divide-y divide-border/60 rounded-xl border border-border">
+            {files.map((f) => (
+              <div key={f.path} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                <div className="min-w-0">
+                  <div className="font-medium truncate">{f.name}</div>
+                  <div className="text-[11px] text-muted-foreground truncate">{f.path} · {fmt(f.size)}</div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 px-2 text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
+                  onClick={() => deleteFile(f.path)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="glass-card rounded-2xl p-6">

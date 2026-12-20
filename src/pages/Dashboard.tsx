@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Layout } from "@/components/Layout";
+import { SidebarNav, type SidebarNavItem } from "@/components/SidebarNav";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -75,6 +76,7 @@ const Dashboard = () => {
   const [allAdminEvents, setAllAdminEvents] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<string>(() => requestedTab || "workspace");
   const [selectedToolEventId, setSelectedToolEventId] = useState<string>("");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     if (requestedTab) {
@@ -298,9 +300,83 @@ const Dashboard = () => {
     return true;
   });
 
+  const dashboardSidebarItems: SidebarNavItem[] = [
+    ...(showExecutiveWorkspace
+      ? [
+          {
+            id: "workspace",
+            label: "ExeCom Workspace",
+            icon: <LayoutGrid className="h-4 w-4" />,
+            onClick: () => setActiveTab("workspace"),
+          },
+        ]
+      : []),
+    {
+      id: "participation",
+      label: "My Participation",
+      icon: <CalendarCheck className="h-4 w-4" />,
+      onClick: () => setActiveTab("participation"),
+    },
+    ...(!execRevoked
+      ? [
+          {
+            id: "applications",
+            label: "ExeCom Applications",
+            badge: registrations.length,
+            icon: <Award className="h-4 w-4" />,
+            onClick: () => setActiveTab("applications"),
+          },
+        ]
+      : []),
+    ...(showExecutiveWorkspace
+      ? [
+          {
+            id: "duty-leave",
+            label: "Duty Leave",
+            icon: <FileText className="h-4 w-4" />,
+            onClick: () => setActiveTab("duty-leave"),
+          },
+          {
+            id: "participants",
+            label: "Participants",
+            icon: <Users className="h-4 w-4" />,
+            onClick: () => setActiveTab("participants"),
+          },
+          {
+            id: "certificates",
+            label: "Certificates",
+            icon: <Award className="h-4 w-4" />,
+            onClick: () => setActiveTab("certificates"),
+          },
+          {
+            id: "team",
+            label: "ExeCom Directory",
+            icon: <UserCheck className="h-4 w-4" />,
+            onClick: () => setActiveTab("team"),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <Layout>
-      <div className="w-full max-w-none px-3 sm:px-5 lg:px-6 py-5 md:py-6 space-y-5">
+      <SidebarNav
+        title="IEprn Dashboard"
+        items={dashboardSidebarItems}
+        activeId={activeTab}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        user={{
+          name: displayName,
+          email: user?.email,
+          photoUrl: profile?.photo_url,
+        }}
+      />
+      <div
+        className={`w-full max-w-none px-3 sm:px-5 lg:px-6 py-5 md:py-6 space-y-5 transition-all duration-300 ${
+          sidebarCollapsed ? "md:pl-[96px]" : "md:pl-[276px]"
+        }`}
+      >
         {/* WORKSPACE HEADER */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -403,9 +479,30 @@ const Dashboard = () => {
           </div>
         )}
 
-        {/* TABBED WORKSPACE NAVIGATION */}
+        {coordinatedEvents.length > 0 && (
+          <div className="rounded-2xl border border-blue-200/80 bg-blue-50/70 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 dark:border-blue-500/30 dark:bg-blue-500/10">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-600 text-white text-xs font-bold">
+                {coordinatedEvents.length}
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-900 dark:text-white">
+                  Coordinator Inbox: You are assigned to {coordinatedEvents.length} event{coordinatedEvents.length > 1 ? "s" : ""}
+                </div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                  {coordinatedEvents.map((ev) => ev.name).join(" · ")}
+                </div>
+              </div>
+            </div>
+            <Button asChild size="sm" variant="outline" className="h-7 px-3 text-xs bg-white dark:bg-slate-800 shrink-0">
+              <Link to={`/events/${coordinatedEvents[0].id}/coordinator`}>Open Latest</Link>
+            </Button>
+          </div>
+        )}
+
+        {/* TABBED WORKSPACE NAVIGATION (Mobile) */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-5">
-          <TabsList className="h-auto w-full flex-nowrap overflow-x-auto justify-start gap-1 rounded-2xl border border-border bg-card p-1.5 shadow-sm lg:w-fit">
+          <TabsList className="md:hidden h-auto w-full flex-nowrap overflow-x-auto justify-start gap-1 rounded-2xl border border-border bg-card p-1.5 shadow-sm">
             {showExecutiveWorkspace && (
               <TabsTrigger
                 value="workspace"

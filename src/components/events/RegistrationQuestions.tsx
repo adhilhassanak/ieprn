@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { compressImageFile } from "@/lib/imageCompression";
 import { Plus, X, ImagePlus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 
 export type QType = "short" | "paragraph" | "choice" | "checkbox" | "dropdown" | "date" | "file";
@@ -28,8 +29,14 @@ const FILE_MAX = 2 * 1024 * 1024;
 async function uploadFile(f: File, sub: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Please sign in to upload files");
-  const path = `${user.id}/${sub}/${Date.now()}-${f.name.replace(/[^a-z0-9.\-]/gi, "_")}`;
-  const { error } = await supabase.storage.from("event-posters").upload(path, f);
+  let fileToUpload = f;
+  if (f.type.startsWith("image/")) {
+    toast({ title: "Compressing...", description: `Compressing ${f.name} to ~1 KB...` });
+    fileToUpload = await compressImageFile(f, { targetKb: 1 });
+    toast({ title: "Compressed", description: `${(fileToUpload.size / 1024).toFixed(1)} KB ready.` });
+  }
+  const path = `${user.id}/${sub}/${Date.now()}-${fileToUpload.name.replace(/[^a-z0-9.\-]/gi, "_")}`;
+  const { error } = await supabase.storage.from("event-posters").upload(path, fileToUpload);
   if (error) throw error;
   return supabase.storage.from("event-posters").getPublicUrl(path).data.publicUrl;
 }
