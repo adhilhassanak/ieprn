@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,8 +7,8 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { compressImageFile } from "@/lib/imageCompression";
-import { Plus, X, ImagePlus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { compressImageFile, fileToDataUrl, formatFileSize } from "@/lib/imageCompression";
+import { Plus, X, ImagePlus, Trash2, ArrowUp, ArrowDown, Loader2, CheckCircle2 } from "lucide-react";
 
 export type QType = "short" | "paragraph" | "choice" | "checkbox" | "dropdown" | "date" | "file";
 export type Question = { id: string; label: string; type: QType; options: string[]; required: boolean; image_url?: string };
@@ -23,22 +23,49 @@ const TYPES: { v: QType; l: string }[] = [
   { v: "file", l: "File upload" },
 ];
 const hasOptions = (t: QType) => t === "choice" || t === "checkbox" || t === "dropdown";
-const IMG_MAX = 500 * 1024;
-const FILE_MAX = 2 * 1024 * 1024;
+const IMG_MAX = 5 * 1024 * 1024;
+const FILE_MAX = 5 * 1024 * 1024;
 
-async function uploadFile(f: File, sub: string) {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Please sign in to upload files");
+async function uploadFile(
+  f: File,
+  sub: string,
+  options?: { targetKb?: number; allowDataUrlFallback?: boolean; onStatus?: (s: string) => void }
+): Promise<{ url: string; originalSize: number; compressedSize: number }> {
+  const originalSize = f.size;
   let fileToUpload = f;
+  const targetKb = options?.targetKb ?? (sub === "answers" ? 10 : 120);
+
   if (f.type.startsWith("image/")) {
-    toast({ title: "Compressing...", description: `Compressing ${f.name} to ~1 KB...` });
-    fileToUpload = await compressImageFile(f, { targetKb: 1 });
-    toast({ title: "Compressed", description: `${(fileToUpload.size / 1024).toFixed(1)} KB ready.` });
+    options?.onStatus?.(`Compressing ${f.name} to ≤${targetKb} KB...`);
+    fileToUpload = await compressImageFile(f, {
+      targetKb,
+      maxWidth: targetKb <= 15 ? 960 : 1280,
+      maxHeight: targetKb <= 15 ? 960 : 1280,
+      onProgress: options?.onStatus,
+    });
   }
-  const path = `${user.id}/${sub}/${Date.now()}-${fileToUpload.name.replace(/[^a-z0-9.\-]/gi, "_")}`;
-  const { error } = await supabase.storage.from("event-posters").upload(path, fileToUpload);
-  if (error) throw error;
-  return supabase.storage.from("event-posters").getPublicUrl(path).data.publicUrl;
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    const path = `${user.id}/${sub}/${Date.now()}-${fileToUpload.name.replace(/[^a-z0-9.\-]/gi, "_")}`;
+    const { error } = await supabase.storage.from("event-posters").upload(path, fileToUpload);
+    if (!error) {
+      return {
+        url: supabase.storage.from("event-posters").getPublicUrl(path).data.publicUrl,
+        originalSize,
+        compressedSize: fileToUpload.size,
+      };
+    }
+    if (!options?.allowDataUrlFallback) throw error;
+  } else if (!options?.allowDataUrlFallback) {
+    throw new Error("Please sign in to upload files");
+  }
+
+  if (fileToUpload.type.startsWith("image/")) {
+    const dataUrl = await fileToDataUrl(fileToUpload);
+    return { url: dataUrl, originalSize, compressedSize: fileToUpload.size };
+  }
+  throw new Error("Please sign in to upload non-image files");
 }
 
 export const QuestionBuilder = ({ value, onChange }: { value: Question[]; onChange: (q: Question[]) => void }) => {
@@ -66,9 +93,17 @@ const QuestionCard = ({ q, i, total, upd, move, remove }: any) => {
   const imgRef = useRef<HTMLInputElement>(null);
   const onImg = async (f?: File) => {
     if (!f) return;
-    if (f.size > IMG_MAX) return toast({ title: "Image too large", description: "Max 500 KB", variant: "destructive" });
-    try { upd(i, { image_url: await uploadFile(f, "questions") }); }
-    catch (e: any) { toast({ title: "Upload failed", description: e.message, variant: "destructive" }); }
+    if (f.size > IMG_MAX) return toast({ title: "Image too large", description: "Max 5 MB", variant: "destructive" });
+    try {
+      const res = await uploadFile(f, "questions", { targetKb: 120 });
+      upd(i, { image_url: res.url });
+      toast({
+        title: "Image uploaded",
+        description: `${formatFileSize(res.originalSize)} → ${formatFileSize(res.compressedSize)}`,
+      });
+    } catch (e: any) {
+      toast({ title: "Upload failed", description: e.message, variant: "destructive" });
+    }
   };
   return (
     <div className="glass rounded-xl p-4 space-y-3">
@@ -121,6 +156,8 @@ export const validateAnswers = (qs: Question[], a: Record<string, any>) => {
 
 export const QuestionFields = ({ questions, answers, onChange }: { questions: Question[]; answers: Record<string, any>; onChange: (a: Record<string, any>) => void }) => {
   const set = (id: string, v: any) => onChange({ ...answers, [id]: v });
+  const [uploadState, setUploadState] = useState<Record<string, { busy?: boolean; info?: string }>>({});
+
   return (
     <>
       {questions.map((q) => (
@@ -130,7 +167,7 @@ export const QuestionFields = ({ questions, answers, onChange }: { questions: Qu
             <img
               src={q.image_url}
               alt={`Reference for ${q.label || "registration question"}`}
-              className="h-auto max-h-80 w-full rounded-lg border border-border object-contain bg-card"
+              className="h-auto max-h-80 w-full rounded-lg border border-border object-contain bg-white p-2"
             />
           )}
           {q.type === "short" && <Input value={answers[q.id] ?? ""} onChange={(e) => set(q.id, e.target.value)} maxLength={500} />}
@@ -156,15 +193,66 @@ export const QuestionFields = ({ questions, answers, onChange }: { questions: Qu
             );
           })}
           {q.type === "file" && (
-            <div className="space-y-1">
-              <Input type="file" onChange={async (e) => {
-                const f = e.target.files?.[0];
-                if (!f) return;
-                if (f.size > FILE_MAX) return toast({ title: "File too large", description: "Max 2 MB", variant: "destructive" });
-                try { set(q.id, await uploadFile(f, "answers")); toast({ title: "File uploaded" }); }
-                catch (err: any) { toast({ title: "Upload failed", description: err.message, variant: "destructive" }); }
-              }} />
-              {answers[q.id] && <a href={answers[q.id]} target="_blank" rel="noreferrer" className="text-xs text-primary underline">Uploaded file</a>}
+            <div className="space-y-1.5">
+              <Input
+                type="file"
+                disabled={uploadState[q.id]?.busy}
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  if (f.size > FILE_MAX) return toast({ title: "File too large", description: "Max 5 MB", variant: "destructive" });
+                  setUploadState((prev) => ({ ...prev, [q.id]: { busy: true, info: "Compressing..." } }));
+                  try {
+                    const res = await uploadFile(f, "answers", {
+                      targetKb: 10,
+                      allowDataUrlFallback: true,
+                      onStatus: (msg) => setUploadState((prev) => ({ ...prev, [q.id]: { busy: true, info: msg } })),
+                    });
+                    set(q.id, res.url);
+                    const info = f.type.startsWith("image/")
+                      ? `Compressed: ${formatFileSize(res.originalSize)} → ${formatFileSize(res.compressedSize)}`
+                      : `Uploaded (${formatFileSize(res.compressedSize)})`;
+                    setUploadState((prev) => ({ ...prev, [q.id]: { busy: false, info } }));
+                    toast({ title: "File ready", description: info });
+                  } catch (err: any) {
+                    setUploadState((prev) => ({ ...prev, [q.id]: { busy: false } }));
+                    toast({ title: "Upload failed", description: err.message, variant: "destructive" });
+                  }
+                }}
+              />
+              {uploadState[q.id]?.busy && (
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>{uploadState[q.id]?.info}</span>
+                </div>
+              )}
+              {!uploadState[q.id]?.busy && uploadState[q.id]?.info && (
+                <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>{uploadState[q.id]?.info}</span>
+                </div>
+              )}
+              {answers[q.id] && (
+                <div className="flex items-center gap-3">
+                  {/^data:image\/|\.(webp|png|jpe?g|gif)(\?|$)/i.test(String(answers[q.id])) && (
+                    <img
+                      src={answers[q.id]}
+                      alt="Uploaded preview"
+                      className="h-16 w-16 rounded-lg border border-border object-cover bg-card"
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      set(q.id, "");
+                      setUploadState((prev) => ({ ...prev, [q.id]: {} }));
+                    }}
+                    className="text-xs text-destructive hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

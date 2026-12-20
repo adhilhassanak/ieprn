@@ -9,15 +9,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
-import { compressImageFile } from "@/lib/imageCompression";
-import { Trash2, UserPlus, Save, ExternalLink, Plus, X, CheckCircle2, Circle, Upload, FileText, Image as ImageIcon, Download } from "lucide-react";
+import { compressImageFile, formatFileSize } from "@/lib/imageCompression";
+import { Trash2, UserPlus, Save, ExternalLink, Plus, X, CheckCircle2, Circle, Upload, FileText, Image as ImageIcon, Download, IndianRupee, QrCode, Loader2 } from "lucide-react";
 import { COMMUNITY_LIST } from "@/lib/communities";
 import { QuestionBuilder, type Question } from "@/components/events/RegistrationQuestions";
 import { isEventRegistrationOpen } from "@/lib/eventRegistration";
-import { filterUserQuestions, isMetaQuestion } from "@/lib/eventMeta";
+import { filterUserQuestions, isMetaQuestion, extractPaymentConfig, mergePaymentConfig, isImageOrUrlValue, PAYMENT_SCREENSHOT_KEY } from "@/lib/eventMeta";
 
 const EventManage = () => {
   const { id } = useParams();
@@ -34,6 +35,14 @@ const EventManage = () => {
   const [editingCount, setEditingCount] = useState(false);
   const [countDraft, setCountDraft] = useState<string>("");
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [isPaidEvent, setIsPaidEvent] = useState(false);
+  const [regFee, setRegFee] = useState("");
+  const [upiId, setUpiId] = useState("");
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [qrUploading, setQrUploading] = useState(false);
+  const [savingPayment, setSavingPayment] = useState(false);
+  const [previewImg, setPreviewImg] = useState<{ title: string; url: string } | null>(null);
+  const qrInputRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
     if (!id) return;
@@ -46,6 +55,11 @@ const EventManage = () => {
     ]);
     setEvent(ev);
     setQuestions(filterUserQuestions<Question>((ev as any)?.registration_questions));
+    const pay = extractPaymentConfig((ev as any)?.registration_questions);
+    setIsPaidEvent(Boolean(pay?.isPaid));
+    setRegFee(pay?.fee ?? "");
+    setUpiId(pay?.upiId ?? "");
+    setQrUrl(pay?.qrUrl ?? null);
     setCoordinators(cs ?? []);
     setParticipants(ps ?? []);
     setExecList((ex ?? []) as any);
@@ -77,6 +91,45 @@ const EventManage = () => {
     toast({ title: "Questions saved" });
   };
 
+  const uploadQrCode = async (file: File | null) => {
+    if (!file || !user) return;
+    if (!file.type.startsWith("image/")) {
+      return toast({ title: "Must be an image", variant: "destructive" });
+    }
+    setQrUploading(true);
+    try {
+      const compressed = await compressImageFile(file, { targetKb: 120, maxWidth: 1024, maxHeight: 1024 });
+      const path = `${user.id}/qr/${Date.now()}-${compressed.name.replace(/[^a-z0-9.\-]/gi, "_")}`;
+      const { error } = await supabase.storage.from("event-posters").upload(path, compressed);
+      if (error) throw error;
+      const url = supabase.storage.from("event-posters").getPublicUrl(path).data.publicUrl;
+      setQrUrl(url);
+      toast({ title: "QR Code uploaded", description: `${formatFileSize(file.size)} → ${formatFileSize(compressed.size)}` });
+    } catch (err: any) {
+      toast({ title: "QR upload failed", description: err.message, variant: "destructive" });
+    } finally {
+      setQrUploading(false);
+    }
+  };
+
+  const savePaymentConfig = async () => {
+    if (isPaidEvent && !regFee.trim()) {
+      return toast({ title: "Enter registration fee", variant: "destructive" });
+    }
+    setSavingPayment(true);
+    const merged = mergePaymentConfig(
+      (event as any)?.registration_questions,
+      isPaidEvent
+        ? { isPaid: true, fee: regFee.trim().replace(/^₹\s*/, ""), qrUrl, upiId: upiId.trim() || null }
+        : null
+    );
+    const { error } = await supabase.from("events").update({ registration_questions: merged } as any).eq("id", event.id);
+    setSavingPayment(false);
+    if (error) return toast({ title: "Failed", description: error.message, variant: "destructive" });
+    setEvent((prev: any) => (prev ? { ...prev, registration_questions: merged } : prev));
+    toast({ title: isPaidEvent ? "Payment settings saved" : "Event set as free" });
+  };
+
   const metaFor = (p: any) => {
     const a = p?.answers && typeof p.answers === "object" ? p.answers : {};
     return {
@@ -104,15 +157,44 @@ const EventManage = () => {
     toast({ title: "Participant deleted", description: `${p.full_name} removed.` });
   };
 
+  const hasAnyPaymentSs = isPaidEvent || participants.some((p) => Boolean(p?.answers?.[PAYMENT_SCREENSHOT_KEY]));
+
   const downloadCsv = () => {
     const esc = (v: any) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const head = ["Name", "Gmail", "Phone", "Semester", "Department", "Division", "Roll No", ...questions.map((q) => q.label), "Present", "Registered at"];
+    const head = [
+      "Name",
+      "Gmail",
+      "Phone",
+      "Semester",
+      "Department",
+      "Division",
+      "Roll No",
+      ...(hasAnyPaymentSs ? ["Payment Screenshot"] : []),
+      ...questions.map((q) => q.label),
+      "Present",
+      "Registered at",
+    ];
     const rows = participants.map((p) => {
       const m = metaFor(p);
+      const ssVal = p.answers?.[PAYMENT_SCREENSHOT_KEY];
       return [
-        p.full_name, p.gmail, p.phone, p.semester, m.department, m.division, m.rollNo,
-        ...questions.map((q) => { const v = p.answers?.[q.id]; return Array.isArray(v) ? v.join("; ") : v; }),
-        attendance[p.gmail] ? "Yes" : "No", new Date(p.created_at).toLocaleString(),
+        p.full_name,
+        p.gmail,
+        p.phone,
+        p.semester,
+        m.department,
+        m.division,
+        m.rollNo,
+        ...(hasAnyPaymentSs
+          ? [typeof ssVal === "string" && ssVal.startsWith("data:") ? "Uploaded (view in portal)" : ssVal ?? ""]
+          : []),
+        ...questions.map((q) => {
+          const v = p.answers?.[q.id];
+          if (typeof v === "string" && v.startsWith("data:")) return "Uploaded (view in portal)";
+          return Array.isArray(v) ? v.join("; ") : v;
+        }),
+        attendance[p.gmail] ? "Yes" : "No",
+        new Date(p.created_at).toLocaleString(),
       ];
     });
     const csv = "\uFEFF" + [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
@@ -499,6 +581,88 @@ const EventManage = () => {
         </section>
 
         {canEdit && (event.registration_mode ?? "internal") === "internal" && (
+          <section className="mt-8 rounded-2xl border border-border bg-card shadow-sm p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-semibold flex items-center gap-2">
+                  <IndianRupee className="h-4 w-4 text-primary" />
+                  Paid Event &amp; Payment QR Code
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Collect a registration fee and payment screenshot (auto-compressed to ~10 KB) during website registration.
+                </p>
+              </div>
+              <Switch checked={isPaidEvent} onCheckedChange={setIsPaidEvent} />
+            </div>
+
+            {isPaidEvent && (
+              <div className="space-y-4 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Registration Fee (₹) *</Label>
+                    <Input
+                      placeholder="e.g. 100"
+                      value={regFee}
+                      onChange={(e) => setRegFee(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">UPI ID (optional)</Label>
+                    <Input
+                      placeholder="e.g. club@okaxis"
+                      value={upiId}
+                      onChange={(e) => setUpiId(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs flex items-center gap-1.5">
+                    <QrCode className="h-3.5 w-3.5 text-primary" />
+                    Payment QR Code
+                  </Label>
+                  <input
+                    ref={qrInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => void uploadQrCode(e.target.files?.[0] ?? null)}
+                  />
+                  <div className="flex flex-wrap items-center gap-3">
+                    {qrUrl && (
+                      <div className="relative rounded-lg border border-border bg-white p-1.5">
+                        <img src={qrUrl} alt="Payment QR" className="h-24 w-24 object-contain" />
+                        <button
+                          type="button"
+                          onClick={() => setQrUrl(null)}
+                          className="absolute -top-2 -right-2 rounded-full bg-destructive p-1 text-destructive-foreground shadow-sm"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    )}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={qrUploading}
+                      onClick={() => qrInputRef.current?.click()}
+                    >
+                      {qrUploading ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Upload className="h-3.5 w-3.5 mr-1.5" />}
+                      {qrUrl ? "Replace QR Code" : "Upload QR Code"}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <Button size="sm" onClick={savePaymentConfig} disabled={savingPayment}>
+              <Save className="h-4 w-4 mr-1" />
+              {savingPayment ? "Saving..." : "Save Payment Settings"}
+            </Button>
+          </section>
+        )}
+
+        {canEdit && (event.registration_mode ?? "internal") === "internal" && (
           <section className="mt-8 rounded-2xl border border-border bg-card shadow-sm p-6">
             <h2 className="text-lg font-semibold">Registration questions</h2>
             <p className="text-xs text-muted-foreground mb-3">If you add questions, people registering see only these questions.</p>
@@ -516,7 +680,7 @@ const EventManage = () => {
           <div className="mt-4 overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead className="bg-secondary/60 text-left text-xs uppercase text-muted-foreground border-b border-border">
-                <tr><th className="px-3 py-2.5">Name</th><th className="px-3 py-2.5">Gmail</th><th className="px-3 py-2.5">Phone</th><th className="px-3 py-2.5">Class / Roll</th>{questions.map((q) => <th key={q.id} className="px-3 py-2.5">{q.label}</th>)}<th className="px-3 py-2.5">Present</th><th className="px-3 py-2.5 text-right">Delete</th></tr>
+                <tr><th className="px-3 py-2.5">Name</th><th className="px-3 py-2.5">Gmail</th><th className="px-3 py-2.5">Phone</th><th className="px-3 py-2.5">Class / Roll</th>{hasAnyPaymentSs && <th className="px-3 py-2.5">Payment SS</th>}{questions.map((q) => <th key={q.id} className="px-3 py-2.5">{q.label}</th>)}<th className="px-3 py-2.5">Present</th><th className="px-3 py-2.5 text-right">Delete</th></tr>
               </thead>
               <tbody className="divide-y divide-border/60">
                 {participants.map((p) => {
@@ -531,9 +695,45 @@ const EventManage = () => {
                         <div>{cls || "—"}</div>
                         {m.rollNo && <div className="text-muted-foreground">Roll: {m.rollNo}</div>}
                       </td>
+                      {hasAnyPaymentSs && (
+                        <td className="px-3 py-2.5">
+                          {isImageOrUrlValue(p.answers?.[PAYMENT_SCREENSHOT_KEY]) ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewImg({
+                                  title: `${p.full_name} — Payment Screenshot`,
+                                  url: p.answers[PAYMENT_SCREENSHOT_KEY],
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/20"
+                            >
+                              View SS
+                            </button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                        </td>
+                      )}
                       {questions.map((q) => {
                         const v = p.answers?.[q.id];
-                        return <td key={q.id} className="px-2">{q.type === "file" && v ? <a href={v} target="_blank" rel="noreferrer" className="text-primary underline">View</a> : Array.isArray(v) ? v.join(", ") : v ?? ""}</td>;
+                        return (
+                          <td key={q.id} className="px-2">
+                            {q.type === "file" && isImageOrUrlValue(v) ? (
+                              <button
+                                type="button"
+                                onClick={() => setPreviewImg({ title: `${p.full_name} — ${q.label}`, url: v })}
+                                className="text-primary underline text-xs"
+                              >
+                                View
+                              </button>
+                            ) : Array.isArray(v) ? (
+                              v.join(", ")
+                            ) : (
+                              v ?? ""
+                            )}
+                          </td>
+                        );
                       })}
                       <td className="px-3 py-2.5">
                         <button type="button" onClick={() => toggleAttendance(p)} className="hover:scale-110 transition-smooth">
@@ -555,12 +755,40 @@ const EventManage = () => {
                     </tr>
                   );
                 })}
-                {participants.length === 0 && <tr><td colSpan={6 + questions.length} className="py-4 text-center text-muted-foreground">No participants yet.</td></tr>}
+                {participants.length === 0 && <tr><td colSpan={(hasAnyPaymentSs ? 7 : 6) + questions.length} className="py-4 text-center text-muted-foreground">No participants yet.</td></tr>}
               </tbody>
             </table>
           </div>
         </section>
       </div>
+
+      <Dialog open={Boolean(previewImg)} onOpenChange={(open) => !open && setPreviewImg(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-sm">{previewImg?.title}</DialogTitle>
+          </DialogHeader>
+          {previewImg && (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-border bg-secondary/30 p-2 flex items-center justify-center">
+                <img
+                  src={previewImg.url}
+                  alt={previewImg.title}
+                  className="max-h-[65vh] w-auto object-contain rounded"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button asChild size="sm" variant="outline">
+                  <a href={previewImg.url} download="payment-screenshot.webp" target="_blank" rel="noopener noreferrer">
+                    <Download className="h-3.5 w-3.5 mr-1.5" />
+                    Download
+                  </a>
+                </Button>
+                <Button size="sm" onClick={() => setPreviewImg(null)}>Close</Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 };

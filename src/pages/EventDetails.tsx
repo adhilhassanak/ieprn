@@ -10,11 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { Calendar, MapPin, Clock, Users, CheckCircle2, Instagram, Linkedin, Facebook, FileText, UserCircle2, MessageCircle, Mail, Phone } from "lucide-react";
+import { Calendar, MapPin, Clock, Users, CheckCircle2, Instagram, Linkedin, Facebook, FileText, UserCircle2, MessageCircle, Mail, Phone, IndianRupee, QrCode, Upload, Copy, Loader2, Download } from "lucide-react";
 import { COMMUNITY_LIST } from "@/lib/communities";
 import { isEventRegistrationOpen } from "@/lib/eventRegistration";
 import { QuestionFields, validateAnswers, type Question } from "@/components/events/RegistrationQuestions";
-import { filterUserQuestions } from "@/lib/eventMeta";
+import { filterUserQuestions, extractPaymentConfig, PAYMENT_SCREENSHOT_KEY } from "@/lib/eventMeta";
+import { compressImageFile, fileToDataUrl, formatFileSize } from "@/lib/imageCompression";
 
 const STD_DEPARTMENTS = ["CSE", "EC", "ECS", "AI", "ME", "EEE", "Other"] as const;
 const STD_SEMESTERS = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"] as const;
@@ -41,6 +42,9 @@ const EventDetails = () => {
   const [dbContacts, setDbContacts] = useState<{ name: string; gmail: string | null; phone: string | null }[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [paymentSsUrl, setPaymentSsUrl] = useState("");
+  const [paymentSsBusy, setPaymentSsBusy] = useState(false);
+  const [paymentSsInfo, setPaymentSsInfo] = useState("");
 
   useEffect(() => {
     if (!id) return;
@@ -106,7 +110,53 @@ const EventDetails = () => {
   const community = COMMUNITY_LIST.find((c) => c.short === event.community);
   const allUserQuestions: Question[] = filterUserQuestions<Question>(event.registration_questions);
   const extraQuestions = allUserQuestions.filter((q) => !REDUNDANT_QUESTION_RE.test(q.label.trim()));
+  const paymentConfig = extractPaymentConfig(event.registration_questions);
   const canRegister = isEventRegistrationOpen(event);
+
+  const handlePaymentScreenshot = async (file: File | null) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      return toast({ title: "Image required", description: "Please upload a screenshot image (PNG, JPG, or WebP).", variant: "destructive" });
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      return toast({ title: "File too large", description: "Please choose an image under 10 MB.", variant: "destructive" });
+    }
+    setPaymentSsBusy(true);
+    setPaymentSsInfo(`Compressing ${file.name} to ≤10 KB...`);
+    try {
+      const compressed = await compressImageFile(file, {
+        targetKb: 10,
+        maxWidth: 960,
+        maxHeight: 960,
+        minDimension: 180,
+        onProgress: (msg) => setPaymentSsInfo(msg),
+      });
+
+      const { data: { user } } = await supabase.auth.getUser();
+      let finalUrl = "";
+      if (user) {
+        const path = `${user.id}/payments/${Date.now()}-${compressed.name.replace(/[^a-z0-9.\-]/gi, "_")}`;
+        const { error: upErr } = await supabase.storage.from("event-posters").upload(path, compressed);
+        if (!upErr) {
+          finalUrl = supabase.storage.from("event-posters").getPublicUrl(path).data.publicUrl;
+        }
+      }
+      // Always fall back to compact <=10 KB WebP data URL so students/guests never hit RLS upload blocks
+      if (!finalUrl) {
+        finalUrl = await fileToDataUrl(compressed);
+      }
+
+      setPaymentSsUrl(finalUrl);
+      const summary = `Compressed: ${formatFileSize(file.size)} → ${formatFileSize(compressed.size)}`;
+      setPaymentSsInfo(summary);
+      toast({ title: "Payment screenshot ready", description: summary });
+    } catch (err: any) {
+      setPaymentSsInfo("");
+      toast({ title: "Upload failed", description: err?.message || "Could not process screenshot.", variant: "destructive" });
+    } finally {
+      setPaymentSsBusy(false);
+    }
+  };
 
   const register = async (e: FormEvent) => {
     e.preventDefault();
@@ -137,6 +187,9 @@ const EventDetails = () => {
 
     const qErr = validateAnswers(extraQuestions, answers);
     if (qErr) return toast({ title: "Check inputs", description: qErr, variant: "destructive" });
+    if (paymentConfig?.isPaid && !paymentSsUrl) {
+      return toast({ title: "Payment screenshot required", description: "Please pay the registration fee and upload your payment screenshot.", variant: "destructive" });
+    }
 
     setLoading(true);
     const { data: currentEvent, error: statusError } = await supabase.from("events")
@@ -156,6 +209,7 @@ const EventDetails = () => {
       department: resolvedDept,
       ...(cleanDiv && cleanDiv !== "none" ? { division: cleanDiv } : {}),
       ...(cleanRoll ? { roll_no: cleanRoll } : {}),
+      ...(paymentConfig?.isPaid && paymentSsUrl ? { [PAYMENT_SCREENSHOT_KEY]: paymentSsUrl } : {}),
     };
     const { error } = await supabase.from("event_participants").insert({
       event_id: event.id,
@@ -202,6 +256,9 @@ const EventDetails = () => {
               {event.event_date && <Info icon={Calendar} label={new Date(event.event_date).toLocaleDateString()} />}
               {event.event_time && <Info icon={Clock} label={event.event_time} />}
               {event.venue && <Info icon={MapPin} label={event.venue} />}
+              {paymentConfig?.isPaid && (
+                <Info icon={IndianRupee} label={`Fee: ₹${paymentConfig.fee || "Paid"}`} />
+              )}
             </div>
 
             {/* Coordinators — name, email and phone are all shown publicly */}
@@ -413,7 +470,126 @@ const EventDetails = () => {
               </div>
 
               <QuestionFields questions={extraQuestions} answers={answers} onChange={setAnswers} />
-              <Button type="submit" disabled={loading} className="md:col-span-2 bg-gradient-emerald text-primary-foreground shadow-glow-emerald">
+
+              {paymentConfig?.isPaid && (
+                <div className="md:col-span-2 rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <IndianRupee className="h-4 w-4 text-primary" />
+                      <h3 className="text-sm font-semibold text-foreground">
+                        Payment Details
+                      </h3>
+                    </div>
+                    <Badge className="bg-primary text-primary-foreground font-semibold">
+                      Fee: ₹{paymentConfig.fee || "Paid"}
+                    </Badge>
+                  </div>
+
+                  {(paymentConfig.qrUrl || paymentConfig.upiId) && (
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                      {paymentConfig.qrUrl && (
+                        <div className="shrink-0 space-y-1.5 text-center">
+                          <div className="rounded-lg border border-border bg-white p-2 inline-block">
+                            <img
+                              src={paymentConfig.qrUrl}
+                              alt="Event payment QR code"
+                              className="h-44 w-44 object-contain"
+                            />
+                          </div>
+                          <div>
+                            <a
+                              href={paymentConfig.qrUrl}
+                              download={`${event.slug || "event"}-payment-qr.webp`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                            >
+                              <Download className="h-3 w-3" />
+                              Save QR Code
+                            </a>
+                          </div>
+                        </div>
+                      )}
+                      <div className="space-y-2 text-xs text-muted-foreground min-w-0">
+                        <p className="text-foreground font-medium flex items-center gap-1.5">
+                          <QrCode className="h-3.5 w-3.5 text-primary shrink-0" />
+                          Scan the QR code to pay ₹{paymentConfig.fee || "the fee"}
+                        </p>
+                        <p>
+                          After completing payment, upload the payment screenshot below. It will be automatically compressed inside the browser to ~10 KB while keeping it readable for verification.
+                        </p>
+                        {paymentConfig.upiId && (
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <code className="rounded border border-border bg-background px-2 py-1 text-xs font-mono text-foreground">
+                              {paymentConfig.upiId}
+                            </code>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="h-7 px-2.5 text-xs"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(paymentConfig.upiId || "");
+                                toast({ title: "UPI ID copied", description: paymentConfig.upiId || "" });
+                              }}
+                            >
+                              <Copy className="h-3 w-3 mr-1" />
+                              Copy UPI
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-2 pt-2 border-t border-border/60">
+                    <Label htmlFor="payment-ss" className="text-xs font-semibold flex items-center gap-1.5">
+                      <Upload className="h-3.5 w-3.5 text-primary" />
+                      Upload Payment Screenshot <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="payment-ss"
+                      type="file"
+                      accept="image/*"
+                      disabled={paymentSsBusy}
+                      onChange={(e) => void handlePaymentScreenshot(e.target.files?.[0] ?? null)}
+                    />
+                    {paymentSsBusy && (
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <span>{paymentSsInfo}</span>
+                      </div>
+                    )}
+                    {!paymentSsBusy && paymentSsInfo && (
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>{paymentSsInfo}</span>
+                      </div>
+                    )}
+                    {paymentSsUrl && (
+                      <div className="flex items-center gap-3 pt-1">
+                        <img
+                          src={paymentSsUrl}
+                          alt="Payment screenshot preview"
+                          className="h-20 w-20 rounded-lg border border-border object-cover bg-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPaymentSsUrl("");
+                            setPaymentSsInfo("");
+                          }}
+                          className="text-xs font-medium text-destructive hover:underline"
+                        >
+                          Remove screenshot
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <Button type="submit" disabled={loading || paymentSsBusy} className="md:col-span-2 bg-gradient-emerald text-primary-foreground shadow-glow-emerald">
                 {loading ? "Submitting…" : "Register for event"}
               </Button>
             </form>

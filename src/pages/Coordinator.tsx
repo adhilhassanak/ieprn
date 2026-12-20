@@ -5,9 +5,11 @@ import { BackButton } from "@/components/BackButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
+import { isImageOrUrlValue, PAYMENT_SCREENSHOT_KEY } from "@/lib/eventMeta";
 import {
   Calendar,
   MapPin,
@@ -33,6 +35,7 @@ const Coordinator = () => {
   const [loading, setLoading] = useState(true);
   const [togglingKey, setTogglingKey] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [previewImg, setPreviewImg] = useState<{ title: string; url: string } | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -186,9 +189,10 @@ const Coordinator = () => {
   const downloadCsv = () => {
     if (!event || participants.length === 0) return;
     const esc = (v: any) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const head = ["Name", "Gmail", "Phone", "Semester", "Department", "Division", "Roll No", "Attendance", "Registered At"];
+    const head = ["Name", "Gmail", "Phone", "Semester", "Department", "Division", "Roll No", "Payment Screenshot", "Attendance", "Registered At"];
     const rows = participants.map((p) => {
       const m = metaFor(p);
+      const ssVal = p?.answers?.[PAYMENT_SCREENSHOT_KEY];
       return [
         p.full_name,
         p.gmail,
@@ -197,6 +201,7 @@ const Coordinator = () => {
         m.department,
         m.division,
         m.rollNo,
+        typeof ssVal === "string" && ssVal.startsWith("data:") ? "Uploaded (view in portal)" : ssVal ?? "",
         attendance[keyFor(p)] ? "Present" : "Absent",
         new Date(p.created_at).toLocaleString(),
       ];
@@ -390,22 +395,26 @@ const Coordinator = () => {
                             )}
                             {(() => {
                               const ans = p?.answers && typeof p.answers === "object" ? p.answers : {};
-                              const urls = Object.values(ans).filter(
-                                (v): v is string => typeof v === "string" && /^https?:\/\//i.test(v)
-                              );
-                              if (urls.length === 0) return null;
+                              const entries = Object.entries(ans).filter(([, v]) => isImageOrUrlValue(v)) as Array<[string, string]>;
+                              if (entries.length === 0) return null;
                               return (
                                 <div className="mt-1 flex flex-wrap gap-1.5">
-                                  {urls.map((u, idx) => (
-                                    <a
-                                      key={idx}
-                                      href={u}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
+                                  {entries.map(([k, u], idx) => (
+                                    <button
+                                      key={k}
+                                      type="button"
+                                      onClick={() =>
+                                        setPreviewImg({
+                                          title: `${p.full_name} — ${k === PAYMENT_SCREENSHOT_KEY ? "Payment Screenshot" : `Attachment ${idx + 1}`}`,
+                                          url: u,
+                                        })
+                                      }
                                       className="inline-flex items-center gap-1 rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary hover:bg-primary/20"
                                     >
-                                      View Screenshot{urls.length > 1 ? ` ${idx + 1}` : ""}
-                                    </a>
+                                      {k === PAYMENT_SCREENSHOT_KEY
+                                        ? "View Payment SS"
+                                        : `View Screenshot${entries.length > 1 ? ` ${idx + 1}` : ""}`}
+                                    </button>
                                   ))}
                                 </div>
                               );
@@ -470,6 +479,34 @@ const Coordinator = () => {
           </>
         )}
       </div>
+
+      <Dialog open={Boolean(previewImg)} onOpenChange={(open) => !open && setPreviewImg(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-sm">{previewImg?.title}</DialogTitle>
+          </DialogHeader>
+          {previewImg && (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-border bg-secondary/30 p-2 flex items-center justify-center">
+                <img
+                  src={previewImg.url}
+                  alt={previewImg.title}
+                  className="max-h-[65vh] w-auto object-contain rounded"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button asChild size="sm" variant="outline">
+                  <a href={previewImg.url} download="payment-screenshot.webp" target="_blank" rel="noopener noreferrer">
+                    <Download className="h-3.5 w-3.5 mr-1.5" />
+                    Download
+                  </a>
+                </Button>
+                <Button size="sm" onClick={() => setPreviewImg(null)}>Close</Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 };

@@ -105,13 +105,15 @@ export const AppShell = ({
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  const [collapsed, setCollapsed] = useState<boolean>(() => {
+  const [pinnedOpen, setPinnedOpen] = useState<boolean>(() => {
     try {
-      return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
+      return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "pinned";
     } catch {
       return false;
     }
   });
+  const [hovered, setHovered] = useState(false);
+  const collapsed = !pinnedOpen && !hovered;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [theme, setTheme] = useState<"light" | "dark">(() => getSavedThemeMode());
@@ -125,11 +127,11 @@ export const AppShell = ({
 
   useEffect(() => {
     try {
-      localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? "1" : "0");
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, pinnedOpen ? "pinned" : "auto");
     } catch {
       // ignore
     }
-  }, [collapsed]);
+  }, [pinnedOpen]);
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -497,9 +499,11 @@ export const AppShell = ({
     <div className="flex min-h-screen w-full min-w-0">
       <AnimatedBackground />
 
-      {/* Desktop/Tablet Persistent Left Sidebar */}
+      {/* Desktop/Tablet Persistent Left Sidebar (auto-expand on hover, auto-collapse on leave) */}
       <aside
         aria-label="Primary sidebar"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
         className={`hidden lg:flex sticky top-0 h-screen shrink-0 flex-col border-r border-[hsl(var(--sidebar-border))] bg-[hsl(var(--sidebar-background))] transition-[width] duration-200 ease-out z-30 ${
           collapsed ? "w-[72px]" : "w-[252px]"
         }`}
@@ -522,37 +526,45 @@ export const AppShell = ({
 
       {/* Right Column: Topbar + Main Content + Footer */}
       <div className="flex flex-1 min-w-0 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 sm:h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-card/95 px-3 sm:px-5 lg:px-6 backdrop-blur-sm">
-          {/* Left: Drawer trigger / Collapse toggle + Search */}
-          <div className="flex flex-1 items-center gap-2 sm:gap-3 min-w-0">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-4 sm:px-6 lg:px-7 backdrop-blur-md">
+          {/* Left: Drawer trigger / Collapse toggle + Brand (mobile) + Search */}
+          <div className="flex flex-1 items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
-              className="grid lg:hidden h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-background text-foreground hover:bg-secondary"
+              className="grid lg:hidden h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-foreground hover:bg-secondary transition-colors"
             >
               <Menu className="h-4 w-4" />
             </button>
 
             <button
               type="button"
-              onClick={() => setCollapsed((c) => !c)}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="hidden lg:grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+              onClick={() => setPinnedOpen((p) => !p)}
+              aria-label={pinnedOpen ? "Enable auto-collapse sidebar" : "Pin sidebar open"}
+              title={pinnedOpen ? "Unpin (auto-collapse on mouse leave)" : "Pin sidebar open"}
+              className="hidden lg:grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground transition-colors"
             >
-              {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+              {pinnedOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
             </button>
 
-            {/* Mobile brand label */}
-            <Link to="/" className="flex lg:hidden items-center gap-1.5 shrink-0">
-              <span className="text-sm font-bold tracking-tight text-foreground">
-                IE<span className="text-primary">prn</span>
-              </span>
+            {/* Mobile/Tablet prominent brand lockup */}
+            <Link to="/" className="flex lg:hidden items-center gap-2 shrink-0">
+              <div className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+                <Layers className="h-4 w-4" />
+              </div>
+              <div className="flex items-center gap-1.5 leading-none">
+                <span className="text-[16px] font-bold tracking-tight text-foreground">
+                  IE<span className="text-primary">prn</span>
+                </span>
+                <span className="hidden sm:inline-flex rounded border border-border bg-secondary px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  CEP
+                </span>
+              </div>
             </Link>
 
             {!hideSearch && (
-              <div ref={searchWrapRef} className="relative hidden sm:block flex-1 max-w-md min-w-0">
+              <div ref={searchWrapRef} className="relative hidden sm:block flex-1 max-w-sm xl:max-w-xs min-w-0">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                 <input
                   type="text"
@@ -562,8 +574,8 @@ export const AppShell = ({
                     setSearchQuery(e.target.value);
                     setSearchOpen(true);
                   }}
-                  placeholder="Search events, communities, pages..."
-                  className="h-9 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary/15"
+                  placeholder="Search events, clubs, pages..."
+                  className="h-9 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/15"
                 />
                 {searchOpen && (
                   <div className="absolute left-0 right-0 top-11 z-40 rounded-xl border border-border bg-popover p-1.5 shadow-elevated">
@@ -597,10 +609,35 @@ export const AppShell = ({
                 )}
               </div>
             )}
+
+            {/* Subtle horizontal quick links on wide desktops */}
+            <nav aria-label="Quick links" className="hidden xl:flex items-center gap-1 pl-2 ml-1 border-l border-border/80">
+              {[
+                { label: "Home", to: "/", active: pathname === "/" },
+                { label: "Events", to: "/past-events", active: pathname === "/past-events" || pathname.startsWith("/events/") },
+                { label: "Gallery", to: "/gallery", active: pathname === "/gallery" },
+                ...(user ? [{ label: "Dashboard", to: "/dashboard", active: pathname === "/dashboard" }] : []),
+                ...(user && (isAdmin || isCoAdmin)
+                  ? [{ label: isAdmin ? "Admin" : "Co-admin", to: "/admin", active: pathname === "/admin" }]
+                  : []),
+              ].map((link) => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className={`rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap transition-colors ${
+                    link.active
+                      ? "bg-primary/10 text-primary font-semibold"
+                      : "text-muted-foreground font-medium hover:bg-secondary/80 hover:text-foreground"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
           </div>
 
           {/* Right: Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <Button
               type="button"
               variant="ghost"
@@ -608,7 +645,7 @@ export const AppShell = ({
               onClick={toggleTheme}
               aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               title={theme === "dark" ? "Light mode" : "Dark mode"}
-              className="h-9 w-9 p-0 text-muted-foreground hover:text-foreground"
+              className="h-9 w-9 p-0 rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
@@ -618,9 +655,9 @@ export const AppShell = ({
               variant="outline"
               size="sm"
               onClick={() => window.open("https://median.co/share/dywonxr#apk", "_blank")}
-              className="hidden sm:inline-flex h-9 px-3 text-xs border-border bg-background hover:bg-secondary"
+              className="hidden sm:inline-flex h-9 rounded-lg px-3 text-xs font-medium border-border bg-card hover:bg-secondary"
             >
-              <Download className="h-3.5 w-3.5 mr-1.5" />
+              <Download className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
               App
             </Button>
 
@@ -630,29 +667,29 @@ export const AppShell = ({
                   <button
                     type="button"
                     aria-label="Account menu"
-                    className="flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-2 hover:bg-secondary transition-colors"
+                    className="flex h-9 items-center gap-2 rounded-lg border border-border bg-card pl-1.5 pr-2.5 hover:bg-secondary transition-colors"
                   >
                     {profileInfo?.photo_url ? (
                       <img
                         src={profileInfo.photo_url}
                         alt={displayName}
-                        className="h-6 w-6 rounded-full object-cover"
+                        className="h-6 w-6 rounded-full object-cover border border-border"
                       />
                     ) : (
                       <div className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
                         {initials || "U"}
                       </div>
                     )}
-                    <span className="hidden md:inline max-w-[110px] truncate text-xs font-medium text-foreground">
+                    <span className="hidden md:inline max-w-[120px] truncate text-xs font-semibold text-foreground">
                       {displayName}
                     </span>
                     <ChevronDown className="hidden md:inline h-3.5 w-3.5 text-muted-foreground" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52 bg-popover border-border shadow-elevated">
-                  <DropdownMenuLabel className="truncate text-xs">
-                    <div className="font-semibold text-foreground truncate">{displayName}</div>
-                    {user.email && <div className="font-normal text-muted-foreground truncate">{user.email}</div>}
+                <DropdownMenuContent align="end" className="w-56 bg-popover border-border shadow-elevated">
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="truncate text-xs font-semibold text-foreground">{displayName}</div>
+                    {user.email && <div className="mt-0.5 truncate text-[11px] text-muted-foreground">{user.email}</div>}
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => navigate("/dashboard")}>
@@ -669,6 +706,10 @@ export const AppShell = ({
                     <UserCircle2 className="mr-2 h-4 w-4 text-muted-foreground" />
                     Profile
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate("/trust")}>
+                    <Lock className="mr-2 h-4 w-4 text-muted-foreground" />
+                    Trust &amp; Security
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     className="text-destructive focus:text-destructive"
@@ -684,10 +725,10 @@ export const AppShell = ({
               </DropdownMenu>
             ) : (
               <div className="flex items-center gap-1.5">
-                <Button variant="ghost" size="sm" className="h-9 px-3 text-xs" onClick={() => navigate("/auth")}>
+                <Button variant="ghost" size="sm" className="h-9 rounded-lg px-3 text-xs font-medium" onClick={() => navigate("/auth")}>
                   Login
                 </Button>
-                <Button size="sm" className="h-9 px-3 text-xs" onClick={() => navigate("/auth?mode=signup")}>
+                <Button size="sm" className="h-9 rounded-lg px-3.5 text-xs font-semibold" onClick={() => navigate("/auth?mode=signup")}>
                   Get started
                 </Button>
               </div>

@@ -12,8 +12,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { COMMUNITY_LIST } from "@/lib/communities";
 import { toast } from "@/hooks/use-toast";
-import { compressImageFile } from "@/lib/imageCompression";
-import { Loader2, Upload, X, Plus, FileText } from "lucide-react";
+import { compressImageFile, formatFileSize } from "@/lib/imageCompression";
+import { mergePaymentConfig } from "@/lib/eventMeta";
+import { Loader2, Upload, X, Plus, FileText, QrCode, IndianRupee } from "lucide-react";
 import { QuestionBuilder, type Question } from "@/components/events/RegistrationQuestions";
 
 const POSTER_MAX = 500 * 1024;
@@ -36,6 +37,7 @@ const EventCreate = () => {
   const navigate = useNavigate();
   const posterRef = useRef<HTMLInputElement>(null);
   const pdfRef = useRef<HTMLInputElement>(null);
+  const qrRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [poster, setPoster] = useState<File | null>(null);
   const [posterPreview, setPosterPreview] = useState<string>("");
@@ -49,6 +51,10 @@ const EventCreate = () => {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [isPaidEvent, setIsPaidEvent] = useState(false);
   const [registrationFee, setRegistrationFee] = useState("");
+  const [upiId, setUpiId] = useState("");
+  const [qrFile, setQrFile] = useState<File | null>(null);
+  const [qrPreview, setQrPreview] = useState("");
+  const [qrCompressing, setQrCompressing] = useState(false);
   const [form, setForm] = useState({
     name: "",
     description: "",
@@ -92,6 +98,25 @@ const EventCreate = () => {
       description: `${(compressed.size / 1024).toFixed(1)} KB ready for upload.`,
     });
   };
+  const onQr = async (f: File | null) => {
+    if (!f) return;
+    if (!f.type.startsWith("image/")) {
+      return toast({ title: "Must be an image", description: "Upload a PNG, JPG, or WebP QR code.", variant: "destructive" });
+    }
+    setQrCompressing(true);
+    try {
+      const compressed = await compressImageFile(f, { targetKb: 120, maxWidth: 1024, maxHeight: 1024 });
+      setQrFile(compressed);
+      setQrPreview(URL.createObjectURL(compressed));
+      toast({
+        title: "QR Code ready",
+        description: `${formatFileSize(f.size)} → ${formatFileSize(compressed.size)} (kept sharp for scanning)`,
+      });
+    } finally {
+      setQrCompressing(false);
+    }
+  };
+
   const onPdf = (f: File | null) => {
     if (!f) return;
     if (f.size > PDF_MAX) return toast({ title: "PDF too large", description: "Max 1 MB", variant: "destructive" });
@@ -118,6 +143,9 @@ const EventCreate = () => {
     const validCoords = coordRecords.map((m) => m.full_name);
     if (form.registration_mode === "external" && !form.external_form_url.trim()) {
       return toast({ title: "Add Google Form link", description: "External registration requires a form URL.", variant: "destructive" });
+    }
+    if (form.registration_mode === "internal" && isPaidEvent && !registrationFee.trim()) {
+      return toast({ title: "Registration fee required", description: "Enter the registration fee amount for this paid event.", variant: "destructive" });
     }
 
     const parsed = schema.safeParse(form);
@@ -146,6 +174,14 @@ const EventCreate = () => {
         if (error) throw error;
         pdf_url = supabase.storage.from("event-pdfs").getPublicUrl(path).data.publicUrl;
       }
+      let qr_url: string | null = null;
+      if (form.registration_mode === "internal" && isPaidEvent && qrFile) {
+        const compressedQr = await compressImageFile(qrFile, { targetKb: 120, maxWidth: 1024, maxHeight: 1024 });
+        const path = `${user.id}/qr/${Date.now()}-${compressedQr.name.replace(/[^a-z0-9.\-]/gi, "_")}`;
+        const { error } = await supabase.storage.from("event-posters").upload(path, compressedQr);
+        if (error) throw error;
+        qr_url = supabase.storage.from("event-posters").getPublicUrl(path).data.publicUrl;
+      }
 
       const validManual = manualCoords
         .map((c) => ({ name: c.name.trim(), gmail: c.gmail.trim(), phone: c.phone.trim() }))
@@ -165,7 +201,17 @@ const EventCreate = () => {
         collaborators: collaborators.map((c) => c.trim()).filter(Boolean).slice(0, 5),
         visible_to: Array.from(new Set([form.community, ...visibleTo])),
         registration_questions: form.registration_mode === "internal"
-          ? questions.filter((q) => q.label.trim()).map((q) => ({ ...q, options: q.options.filter((o) => o.trim()) }))
+          ? mergePaymentConfig(
+              questions.filter((q) => q.label.trim()).map((q) => ({ ...q, options: q.options.filter((o) => o.trim()) })),
+              isPaidEvent
+                ? {
+                    isPaid: true,
+                    fee: registrationFee.trim().replace(/^₹\s*/, ""),
+                    qrUrl: qr_url,
+                    upiId: upiId.trim() || null,
+                  }
+                : null
+            )
           : [],
       };
       const { data, error } = await supabase.from("events").insert(payload).select().single();
@@ -243,10 +289,110 @@ const EventCreate = () => {
               </Select>
             </div>
             {form.registration_mode === "internal" && (
-              <div className="col-span-2">
-                <Label>Extra registration questions <span className="text-muted-foreground text-xs">(asked in addition to Name, Gmail ID, Phone Number, Semester, Department, Division &amp; Roll Number)</span></Label>
-                <div className="mt-2"><QuestionBuilder value={questions} onChange={setQuestions} /></div>
-              </div>
+              <>
+                <div className="col-span-2 rounded-xl border border-border bg-secondary/30 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="flex items-center gap-2 text-sm font-medium text-foreground cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={isPaidEvent}
+                        onChange={(e) => setIsPaidEvent(e.target.checked)}
+                        className="h-4 w-4 rounded border-border accent-primary"
+                      />
+                      <IndianRupee className="h-4 w-4 text-primary" />
+                      <span>Paid Event (Registration Fee &amp; Payment QR Code)</span>
+                    </label>
+                  </div>
+
+                  {isPaidEvent && (
+                    <div className="space-y-3 pt-1">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="reg-fee" className="text-xs">Registration Fee (₹) *</Label>
+                          <Input
+                            id="reg-fee"
+                            type="text"
+                            placeholder="e.g. 100"
+                            value={registrationFee}
+                            onChange={(e) => setRegistrationFee(e.target.value)}
+                            required={isPaidEvent}
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="upi-id" className="text-xs">UPI ID <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                          <Input
+                            id="upi-id"
+                            type="text"
+                            placeholder="e.g. club@okaxis"
+                            value={upiId}
+                            onChange={(e) => setUpiId(e.target.value)}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label className="text-xs flex items-center gap-1.5">
+                          <QrCode className="h-3.5 w-3.5 text-primary" />
+                          Payment QR Code
+                        </Label>
+                        <input
+                          ref={qrRef}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => onQr(e.target.files?.[0] ?? null)}
+                        />
+                        <div className="flex flex-wrap items-center gap-3">
+                          {qrPreview ? (
+                            <div className="relative rounded-lg border border-border bg-white p-1.5">
+                              <img src={qrPreview} alt="Payment QR preview" className="h-24 w-24 object-contain" />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setQrFile(null);
+                                  setQrPreview("");
+                                  if (qrRef.current) qrRef.current.value = "";
+                                }}
+                                aria-label="Remove QR code"
+                                className="absolute -top-2 -right-2 rounded-full bg-destructive p-1 text-destructive-foreground shadow-sm"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </div>
+                          ) : null}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={qrCompressing}
+                            onClick={() => qrRef.current?.click()}
+                          >
+                            {qrCompressing ? (
+                              <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                            ) : (
+                              <Upload className="h-3.5 w-3.5 mr-1.5" />
+                            )}
+                            {qrPreview ? "Replace QR Code" : "Upload QR Code"}
+                          </Button>
+                          {qrFile && (
+                            <span className="text-xs text-muted-foreground">
+                              {formatFileSize(qrFile.size)} (ready)
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          Participants will see this fee &amp; QR code and upload a payment screenshot (auto-compressed in-site to ~10 KB).
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="col-span-2">
+                  <Label>Extra registration questions <span className="text-muted-foreground text-xs">(asked in addition to Name, Gmail ID, Phone Number, Semester, Department, Division &amp; Roll Number)</span></Label>
+                  <div className="mt-2"><QuestionBuilder value={questions} onChange={setQuestions} /></div>
+                </div>
+              </>
             )}
             {form.registration_mode === "external" && (
               <div className="col-span-2">
