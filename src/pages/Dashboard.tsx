@@ -76,7 +76,9 @@ const Dashboard = () => {
   const [allAdminEvents, setAllAdminEvents] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<string>(() => requestedTab || "workspace");
   const [selectedToolEventId, setSelectedToolEventId] = useState<string>("");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [docDriveUrl, setDocDriveUrl] = useState<string>("");
+  const [savingDocUrl, setSavingDocUrl] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
 
   useEffect(() => {
     if (requestedTab) {
@@ -349,6 +351,12 @@ const Dashboard = () => {
             onClick: () => setActiveTab("certificates"),
           },
           {
+            id: "documentation",
+            label: "Documentation",
+            icon: <FileUp className="h-4 w-4" />,
+            onClick: () => setActiveTab("documentation"),
+          },
+          {
             id: "team",
             label: "ExeCom Directory",
             icon: <UserCheck className="h-4 w-4" />,
@@ -366,6 +374,7 @@ const Dashboard = () => {
         activeId={activeTab}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        onHoverChange={(hovered) => setSidebarCollapsed(!hovered)}
         user={{
           name: displayName,
           email: user?.email,
@@ -553,6 +562,15 @@ const Dashboard = () => {
               >
                 <Award className="h-3.5 w-3.5 mr-1.5" />
                 Certificates
+              </TabsTrigger>
+            )}
+            {showExecutiveWorkspace && (
+              <TabsTrigger
+                value="documentation"
+                className="shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              >
+                <FileUp className="h-3.5 w-3.5 mr-1.5" />
+                Documentation
               </TabsTrigger>
             )}
             {showExecutiveWorkspace && (
@@ -944,6 +962,98 @@ const Dashboard = () => {
                 selectedEventId={selectedToolEventId}
                 onSelectEventId={setSelectedToolEventId}
               />
+            </TabsContent>
+          )}
+
+          {/* TAB 7: DOCUMENTATION DRIVE URL */}
+          {showExecutiveWorkspace && (
+            <TabsContent value="documentation" className="mt-0">
+              {(() => {
+                const docEvents = (isAdmin || isCoAdmin) && allAdminEvents.length > 0 ? allAdminEvents : uniqueEvents;
+                const currentEvt = docEvents.find((ev) => ev.id === selectedToolEventId) || docEvents[0] || null;
+                const saveDriveUrl = async () => {
+                  if (!currentEvt) return;
+                  const cleanUrl = docDriveUrl.trim();
+                  if (!cleanUrl) return;
+                  setSavingDocUrl(true);
+                  const { error } = await supabase
+                    .from("events")
+                    .update({ pdf_url: cleanUrl })
+                    .eq("id", currentEvt.id);
+                  setSavingDocUrl(false);
+                  if (error) {
+                    alert(error.message);
+                    return;
+                  }
+                  currentEvt.pdf_url = cleanUrl;
+                  setDocDriveUrl("");
+                };
+                return (
+                  <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4 max-w-2xl">
+                    <div>
+                      <h2 className="text-lg font-bold text-foreground">Event Documentation (Google Drive)</h2>
+                      <p className="text-xs text-muted-foreground">
+                        For Documentation Head, Sub-Head, and ExeCom members: select an event and paste the Google Drive URL of the documentation file.
+                      </p>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-foreground">Select Event</label>
+                      <select
+                        value={currentEvt?.id || ""}
+                        onChange={(e) => {
+                          setSelectedToolEventId(e.target.value);
+                          const found = docEvents.find((ev) => ev.id === e.target.value);
+                          setDocDriveUrl(found?.pdf_url || "");
+                        }}
+                        className="w-full h-9 rounded-xl border border-border bg-background px-3 text-xs font-medium"
+                      >
+                        {docEvents.length === 0 && <option value="">No events available</option>}
+                        {docEvents.map((ev) => (
+                          <option key={ev.id} value={ev.id}>
+                            {ev.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-foreground">Google Drive Documentation URL</label>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="url"
+                          placeholder={currentEvt?.pdf_url || "https://drive.google.com/file/d/..."}
+                          value={docDriveUrl}
+                          onChange={(e) => setDocDriveUrl(e.target.value)}
+                          className="flex-1 h-9 rounded-xl border border-border bg-background px-3 text-xs"
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={savingDocUrl || !currentEvt || !docDriveUrl.trim()}
+                          onClick={saveDriveUrl}
+                          className="h-9 px-4 text-xs font-semibold"
+                        >
+                          {savingDocUrl ? "Saving..." : "Save Drive URL"}
+                        </Button>
+                      </div>
+                    </div>
+                    {currentEvt?.pdf_url && (
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs flex items-center justify-between gap-2">
+                        <span className="truncate text-emerald-800 font-medium">
+                          Saved: {currentEvt.pdf_url}
+                        </span>
+                        <a
+                          href={currentEvt.pdf_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="shrink-0 font-semibold text-emerald-700 underline"
+                        >
+                          Open
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </TabsContent>
           )}
 

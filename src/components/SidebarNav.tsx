@@ -17,6 +17,7 @@ interface SidebarNavProps {
   activeId: string;
   collapsed: boolean;
   onToggleCollapse: () => void;
+  onHoverChange?: (hovered: boolean) => void;
   user: {
     name: string;
     email?: string | null;
@@ -31,6 +32,7 @@ export const SidebarNav = ({
   activeId,
   collapsed,
   onToggleCollapse,
+  onHoverChange,
   user,
 }: SidebarNavProps) => {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -44,6 +46,8 @@ export const SidebarNav = ({
 
   return (
     <aside
+      onMouseEnter={() => onHoverChange?.(true)}
+      onMouseLeave={() => onHoverChange?.(false)}
       className={`hidden md:flex fixed left-0 top-16 bottom-0 z-30 flex-col border-r border-slate-200 bg-white text-slate-700 transition-all duration-300 dark:border-slate-700/60 dark:bg-[#292C3D] dark:text-slate-200 ${
         collapsed ? "w-[80px]" : "w-[260px]"
       }`}
