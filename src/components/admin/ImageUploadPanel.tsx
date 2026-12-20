@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { compressImageFile } from "@/lib/imageCompression";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -49,8 +50,12 @@ export const ImageUploadPanel = () => {
     setUploading(true);
     let ok = 0;
     for (const file of arr) {
-      const path = `${eventId}/${Date.now()}-${file.name.replace(/\s+/g, "_")}`;
-      const { error: upErr } = await supabase.storage.from("event-gallery").upload(path, file, {
+      const compressed = await compressImageFile(file, {
+        targetKb: 1,
+        onProgress: (msg) => toast({ title: "Compressing...", description: msg }),
+      });
+      const path = `${eventId}/${Date.now()}-${compressed.name.replace(/\s+/g, "_")}`;
+      const { error: upErr } = await supabase.storage.from("event-gallery").upload(path, compressed, {
         cacheControl: "3600",
         upsert: false,
       });

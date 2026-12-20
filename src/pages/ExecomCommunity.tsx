@@ -15,8 +15,11 @@ type Member = {
   photo_url: string | null;
   current_position: string | null;
   parent_head?: string | null;
+  semester?: string | null;
+  department?: string | null;
+  branch?: string | null;
 };
-type Contact = { gmail: string; phone: string };
+type Contact = { gmail: string; phone: string; semester?: string | null; department?: string | null };
 
 const norm = (p: string | null | undefined) => (p ?? "").toLowerCase().trim();
 const isConvenor = (p: string) => p.includes("convenor") || p.includes("convener");
@@ -42,81 +45,74 @@ const ExecomCommunity = () => {
     if (!user || !community) return;
     supabase
       .from("registrations")
-      .select("id, gmail, phone")
+      .select("id, gmail, phone, semester, department")
       .eq("status", "approved")
       .eq("community", community.short)
       .then(({ data }) => {
         const map: Record<string, Contact> = {};
-        (data ?? []).forEach((r: any) => { map[r.id] = { gmail: r.gmail, phone: r.phone }; });
+        (data ?? []).forEach((r: any) => {
+          map[r.id] = {
+            gmail: r.gmail,
+            phone: r.phone,
+            semester: r.semester ?? null,
+            department: r.department ?? null,
+          };
+        });
         setContacts(map);
       });
   }, [user, community]);
 
-  const groups = useMemo(() => {
-    const convenors: Member[] = [];
-    const leads: Member[] = [];
-    const subLeads: Member[] = [];
-    const heads: Record<string, { head: Member | null; members: Member[] }> = {};
-    const others: Member[] = [];
-
-    for (const m of members) {
+  const orderedMembers = useMemo(() => {
+    const rank = (m: Member) => {
       const pos = norm(m.current_position);
-      if (isConvenor(pos)) convenors.push(m);
-      else if (isSubLead(pos)) subLeads.push(m);
-      else if (isLead(pos)) leads.push(m);
-      else if (isHead(pos)) {
-        const key = (m.current_position ?? "Head").trim();
-        heads[key] ??= { head: null, members: [] };
-        heads[key].head = m;
-      } else if (m.parent_head) {
-        heads[m.parent_head] ??= { head: null, members: [] };
-        heads[m.parent_head].members.push(m);
-      } else others.push(m);
-    }
-    return { convenors, leads, subLeads, heads, others };
+      if (isConvenor(pos)) return 0;
+      if (isLead(pos) && !isSubLead(pos)) return 1;
+      if (isSubLead(pos)) return 2;
+      if (isHead(pos)) return 3;
+      return 4;
+    };
+    return [...members].sort((a, b) => rank(a) - rank(b));
   }, [members]);
 
   if (!community) return <Navigate to="/" replace />;
 
   const card = (m: Member, highlight = false) => {
     const c = contacts[m.id];
+    const sem = c?.semester || m.semester;
+    const dept = c?.department || m.department || m.branch;
     return (
       <div
         key={m.id}
-        className={`glass-card flex h-full flex-col rounded-2xl p-4 ${highlight ? "border-primary/40 ring-1 ring-primary/15" : ""}`}
+        className={`glass-card flex h-full flex-col rounded-xl p-3.5 ${highlight ? "border-primary/40 ring-1 ring-primary/15" : ""}`}
       >
         <div className="flex items-center gap-3">
           {m.photo_url ? (
-            <img src={m.photo_url} alt={m.full_name} className="h-14 w-14 rounded-lg object-cover" loading="lazy" />
+            <img src={m.photo_url} alt={m.full_name} className="h-12 w-12 rounded-lg object-cover shrink-0" loading="lazy" />
           ) : (
-            <div className="h-14 w-14 rounded-lg bg-secondary grid place-items-center"><UserCircle2 className="h-7 w-7 text-muted-foreground" /></div>
+            <div className="h-12 w-12 rounded-lg bg-secondary grid place-items-center shrink-0"><UserCircle2 className="h-6 w-6 text-muted-foreground" /></div>
           )}
           <div className="min-w-0">
-            <div className="font-medium truncate">{m.full_name}</div>
+            <div className="font-medium text-sm truncate">{m.full_name}</div>
             {m.current_position && <div className="text-xs text-gold truncate">{m.current_position}</div>}
+            {(sem || dept) && (
+              <div className="mt-1 flex flex-wrap gap-1">
+                {sem && <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">{sem}</span>}
+                {dept && <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground">{dept}</span>}
+              </div>
+            )}
           </div>
         </div>
         {c ? (
-          <div className="mt-3 space-y-1 text-xs text-muted-foreground">
-            <div className="flex items-center gap-2 truncate"><Mail className="h-3 w-3 text-primary" />{c.gmail}</div>
-            <div className="flex items-center gap-2"><Phone className="h-3 w-3 text-primary" />{c.phone}</div>
+          <div className="mt-2.5 space-y-1 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2 truncate"><Mail className="h-3 w-3 text-primary shrink-0" />{c.gmail}</div>
+            <div className="flex items-center gap-2"><Phone className="h-3 w-3 text-primary shrink-0" />{c.phone}</div>
           </div>
         ) : (
-          <div className="mt-3 text-[11px] text-muted-foreground italic">{user ? "Contact visible to admins" : "Sign in to see contact"}</div>
+          <div className="mt-2.5 text-[11px] text-muted-foreground italic">{user ? "Contact visible to admins" : "Sign in to see contact"}</div>
         )}
       </div>
     );
   };
-
-  const section = (label: string, list: Member[]) =>
-    list.length === 0 ? null : (
-      <div>
-        <div className="text-xs uppercase tracking-widest text-gold mb-3">{label}</div>
-        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          {list.map((m) => card(m))}
-        </div>
-      </div>
-    );
 
   return (
     <Layout>
@@ -137,28 +133,8 @@ const ExecomCommunity = () => {
             No approved ExeCom members yet for {community.short}.
           </div>
         ) : (
-          <div className="space-y-8">
-            {section("Convenor", groups.convenors)}
-            {section("Leads", groups.leads)}
-            {section("Sub-Leads", groups.subLeads)}
-
-            {Object.entries(groups.heads).map(([headName, group]) => (
-              <div key={headName} className="space-y-3">
-                <div className="text-xs uppercase tracking-widest text-gold">{headName}</div>
-                {group.head && (
-                  <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                    {card(group.head, true)}
-                  </div>
-                )}
-                {group.members.length > 0 && (
-                  <div className="ml-4 border-l border-border/60 pl-4 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-                    {group.members.map((m) => card(m))}
-                  </div>
-                )}
-              </div>
-            ))}
-
-            {section("Members", groups.others)}
+          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {orderedMembers.map((m) => card(m, isConvenor(norm(m.current_position)) || isLead(norm(m.current_position))))}
           </div>
         )}
 

@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { COMMUNITY_LIST } from "@/lib/communities";
 import { toast } from "@/hooks/use-toast";
+import { compressImageFile } from "@/lib/imageCompression";
 import { Loader2, Upload, X, Plus, FileText } from "lucide-react";
 import { QuestionBuilder, type Question } from "@/components/events/RegistrationQuestions";
 
@@ -121,8 +122,12 @@ const EventCreate = () => {
       let pdf_url: string | null = null;
 
       if (poster) {
-        const path = `${user.id}/${Date.now()}-${poster.name.replace(/[^a-z0-9.\-]/gi, "_")}`;
-        const { error } = await supabase.storage.from("event-posters").upload(path, poster);
+        const compressedPoster = await compressImageFile(poster, {
+          targetKb: 1,
+          onProgress: (msg) => toast({ title: "Compressing...", description: msg }),
+        });
+        const path = `${user.id}/${Date.now()}-${compressedPoster.name.replace(/[^a-z0-9.\-]/gi, "_")}`;
+        const { error } = await supabase.storage.from("event-posters").upload(path, compressedPoster);
         if (error) throw error;
         poster_url = supabase.storage.from("event-posters").getPublicUrl(path).data.publicUrl;
       }

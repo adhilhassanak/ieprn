@@ -415,6 +415,22 @@ export function AiAssistant() {
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusMsg(null);
+                  setShowSettings((v) => !v);
+                }}
+                aria-label="Gemini Account Login"
+                title="Login with Gemini account (Optional)"
+                className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-smooth ${
+                  showSettings || provider !== "auto"
+                    ? "bg-blue-100 text-blue-700"
+                    : "text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
+                }`}
+              >
+                {provider === "gemini" ? "Gemini ✓" : "Gemini"}
+              </button>
               {msgs.length > 0 && (
                 <button
                   type="button"

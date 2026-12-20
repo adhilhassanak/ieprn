@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { compressImageFile } from "@/lib/imageCompression";
 import { Loader2, Upload, Save, UserCircle2, KeyRound } from "lucide-react";
 
 const PHOTO_MAX = 500 * 1024;
@@ -45,9 +46,13 @@ const Profile = () => {
     try {
       let newPhotoUrl: string | null = null;
       if (photoFile) {
-        const ext = photoFile.name.split(".").pop() || "jpg";
+        const compressedPhoto = await compressImageFile(photoFile, {
+          targetKb: 1,
+          onProgress: (msg) => toast({ title: "Compressing...", description: msg }),
+        });
+        const ext = compressedPhoto.name.split(".").pop() || "webp";
         const path = `${user.id}/profile-${Date.now()}.${ext}`;
-        const { error } = await supabase.storage.from("profile-photos").upload(path, photoFile);
+        const { error } = await supabase.storage.from("profile-photos").upload(path, compressedPhoto);
         if (error) throw error;
         newPhotoUrl = supabase.storage.from("profile-photos").getPublicUrl(path).data.publicUrl;
         // Update ALL registrations photo for ExeCom directory across communities

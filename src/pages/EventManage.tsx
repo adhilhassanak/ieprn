@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
+import { compressImageFile } from "@/lib/imageCompression";
 import { Trash2, UserPlus, Save, ExternalLink, Plus, X, CheckCircle2, Circle, Upload, FileText, Image as ImageIcon, Download } from "lucide-react";
 import { COMMUNITY_LIST } from "@/lib/communities";
 import { QuestionBuilder, type Question } from "@/components/events/RegistrationQuestions";
@@ -187,8 +188,14 @@ const EventManage = () => {
     const maxSize = kind === "poster" ? 500 * 1024 : 1024 * 1024;
     if (file.size > maxSize) return toast({ title: "File too large", description: kind === "poster" ? "Max 500 KB" : "Max 1 MB", variant: "destructive" });
     if (kind === "pdf" && file.type !== "application/pdf") return toast({ title: "Must be a PDF", variant: "destructive" });
-    const path = `${user.id}/${Date.now()}-${file.name.replace(/[^a-z0-9.\-]/gi, "_")}`;
-    const { error } = await supabase.storage.from(bucket).upload(path, file);
+    const uploadFile = kind === "poster"
+      ? await compressImageFile(file, {
+          targetKb: 1,
+          onProgress: (msg) => toast({ title: "Compressing...", description: msg }),
+        })
+      : file;
+    const path = `${user.id}/${Date.now()}-${uploadFile.name.replace(/[^a-z0-9.\-]/gi, "_")}`;
+    const { error } = await supabase.storage.from(bucket).upload(path, uploadFile);
     if (error) return toast({ title: "Upload failed", description: error.message, variant: "destructive" });
     const url = supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
     const col = kind === "poster" ? "poster_url" : "pdf_url";
