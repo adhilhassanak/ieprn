@@ -227,7 +227,7 @@ const Index = () => {
   const featuredEvent = upcoming[0] ?? null;
 
   return (
-    <Layout>
+    <Layout hideSidebar>
       <SEO
         title="College of Engineering Perumon Innovation & Entrepreneurship"
         description="Official IEprn innovation and entrepreneurship community portal of College of Engineering Perumon (CEP), Kollam, Kerala. Find campus events, IIC, IEDC, E-Cell, ED Club and R&D activities."
@@ -249,7 +249,7 @@ const Index = () => {
 
               <h1 className="mt-4 text-[1.95rem] leading-[1.12] font-bold tracking-tight text-foreground sm:text-5xl xl:text-[3.1rem]">
                 Build Bold Ideas.{" "}
-                <span className="text-primary">
+                <span className="bg-gradient-to-r from-blue-600 via-sky-600 to-amber-600 bg-clip-text text-transparent dark:from-blue-400 dark:via-sky-400 dark:to-amber-400">
                   Launch Together.
                 </span>
               </h1>

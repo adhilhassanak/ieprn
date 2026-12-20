@@ -311,32 +311,53 @@ const Admin = () => {
   const pendingEventsCount = events.filter((e) => e.status === "pending").length;
   const adminProfile = user ? profileMap[user.id] : undefined;
 
+  const GROUP_ICONS: Record<string, LucideIcon> = {
+    Members: Users,
+    "Events & Calendar": CalendarDays,
+    Content: Image,
+    System: Settings,
+  };
+
   const adminSidebarGroups: ShellNavGroup[] = [
-    ...ADMIN_NAV_GROUPS.map((group) => ({
-      label: group.label,
-      items: group.items.map((item) => {
-        const Icon = item.icon;
-        const badge =
-          item.value === "regs" && pendingCount > 0
-            ? pendingCount
-            : item.value === "events" && pendingEventsCount > 0
-            ? pendingEventsCount
-            : undefined;
-        return {
-          id: item.value,
-          label: item.label,
-          icon: <Icon className="h-4 w-4" />,
-          badge,
-          active: activeTab === item.value,
-          onClick: () => setActiveTab(item.value),
-        };
-      }),
-    })),
     {
-      label: "Portal",
+      label: "Admin Menu",
       items: [
-        { id: "home", label: "Home", icon: <Home className="h-4 w-4" />, to: "/" },
-        { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" />, to: "/dashboard" },
+        ...ADMIN_NAV_GROUPS.map((group) => {
+          const GroupIcon = GROUP_ICONS[group.label] ?? ClipboardList;
+          const groupBadge =
+            group.label === "Members" && pendingCount > 0
+              ? pendingCount
+              : group.label === "Events & Calendar" && pendingEventsCount > 0
+              ? pendingEventsCount
+              : undefined;
+          return {
+            id: `group-${group.label}`,
+            label: group.label,
+            icon: <GroupIcon className="h-4 w-4" />,
+            badge: groupBadge,
+            active: group.items.some((item) => item.value === activeTab),
+            children: group.items.map((item) => ({
+              id: item.value,
+              label:
+                item.value === "regs" && pendingCount > 0
+                  ? `${item.label} (${pendingCount})`
+                  : item.value === "events" && pendingEventsCount > 0
+                  ? `${item.label} (${pendingEventsCount})`
+                  : item.label,
+              active: activeTab === item.value,
+              onClick: () => setActiveTab(item.value),
+            })),
+          };
+        }),
+        {
+          id: "group-portal",
+          label: "Portal",
+          icon: <Home className="h-4 w-4" />,
+          children: [
+            { id: "home", label: "Home", to: "/" },
+            { id: "dashboard", label: "Dashboard", to: "/dashboard" },
+          ],
+        },
       ],
     },
   ];

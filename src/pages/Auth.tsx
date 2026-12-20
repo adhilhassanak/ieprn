@@ -42,7 +42,7 @@ const Auth = () => {
   });
 
   useEffect(() => {
-    if (user) navigate("/dashboard", { replace: true });
+    if (user) navigate("/dashboard?tab=workspace", { replace: true });
   }, [user, navigate]);
 
   const set = (k: keyof typeof form, v: string) => setForm((p) => ({ ...p, [k]: v }));
@@ -78,7 +78,7 @@ const Auth = () => {
       return;
     }
     toast({ title: "Welcome!", description: "Account created — you're signed in." });
-    navigate("/dashboard");
+    navigate("/dashboard?tab=workspace");
   };
 
   const handleLogin = async (e: FormEvent) => {
@@ -98,7 +98,7 @@ const Auth = () => {
       toast({ title: "Login failed", description: error.message, variant: "destructive" });
       return;
     }
-    navigate("/dashboard");
+    navigate("/dashboard?tab=workspace");
   };
 
   const handleForgotPassword = async () => {

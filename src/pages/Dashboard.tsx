@@ -66,6 +66,7 @@ const Dashboard = () => {
     isAdmin,
     isCoAdmin,
     approved,
+    loading: authLoading,
     isDocumentationHead: roleDocHead,
     isFinanceHead: roleFinHead,
   } = useAuth();
@@ -137,12 +138,13 @@ const Dashboard = () => {
   const showExecutiveWorkspace = isExecutive && !execRevoked;
 
   useEffect(() => {
+    if (authLoading) return;
     if (!showExecutiveWorkspace && activeTab === "workspace") {
       setActiveTab("participation");
-    } else if (showExecutiveWorkspace && activeTab === "participation" && !registrations.length) {
+    } else if (showExecutiveWorkspace && (!requestedTab || requestedTab === "workspace") && activeTab === "participation") {
       setActiveTab("workspace");
     }
-  }, [showExecutiveWorkspace]);
+  }, [authLoading, showExecutiveWorkspace, requestedTab]);
 
   const approvedCommunities = registrations
     .filter((r) => r.status === "approved")
@@ -306,93 +308,103 @@ const Dashboard = () => {
 
   const dashboardSidebarGroups: ShellNavGroup[] = [
     {
-      label: "Workspace",
+      label: "Dashboard",
       items: [
+        {
+          id: "group-workspace",
+          label: "Workspace",
+          icon: <LayoutGrid className="h-4 w-4" />,
+          badge: !execRevoked && registrations.length > 0 ? registrations.length : undefined,
+          active: activeTab === "workspace" || activeTab === "participation" || activeTab === "applications",
+          children: [
+            ...(showExecutiveWorkspace
+              ? [
+                  {
+                    id: "workspace",
+                    label: "ExeCom Workspace",
+                    active: activeTab === "workspace",
+                    onClick: () => setActiveTab("workspace"),
+                  },
+                ]
+              : []),
+            {
+              id: "participation",
+              label: "My Participation",
+              active: activeTab === "participation",
+              onClick: () => setActiveTab("participation"),
+            },
+            ...(!execRevoked
+              ? [
+                  {
+                    id: "applications",
+                    label: `Applications (${registrations.length})`,
+                    active: activeTab === "applications",
+                    onClick: () => setActiveTab("applications"),
+                  },
+                ]
+              : []),
+          ],
+        },
         ...(showExecutiveWorkspace
           ? [
               {
-                id: "workspace",
-                label: "ExeCom Workspace",
-                icon: <LayoutGrid className="h-4 w-4" />,
-                onClick: () => setActiveTab("workspace"),
-                active: activeTab === "workspace",
+                id: "group-event-tools",
+                label: "Event Tools",
+                icon: <FileText className="h-4 w-4" />,
+                active:
+                  activeTab === "duty-leave" ||
+                  activeTab === "participants" ||
+                  activeTab === "certificates" ||
+                  activeTab === "documentation" ||
+                  activeTab === "team",
+                children: [
+                  {
+                    id: "duty-leave",
+                    label: "Duty Leave",
+                    active: activeTab === "duty-leave",
+                    onClick: () => setActiveTab("duty-leave"),
+                  },
+                  {
+                    id: "participants",
+                    label: "Participants",
+                    active: activeTab === "participants",
+                    onClick: () => setActiveTab("participants"),
+                  },
+                  {
+                    id: "certificates",
+                    label: "Certificates",
+                    active: activeTab === "certificates",
+                    onClick: () => setActiveTab("certificates"),
+                  },
+                  {
+                    id: "documentation",
+                    label: "Documentation",
+                    active: activeTab === "documentation",
+                    onClick: () => setActiveTab("documentation"),
+                  },
+                  {
+                    id: "team",
+                    label: "ExeCom Directory",
+                    active: activeTab === "team",
+                    onClick: () => setActiveTab("team"),
+                  },
+                ],
               },
             ]
           : []),
         {
-          id: "participation",
-          label: "My Participation",
-          icon: <CalendarCheck className="h-4 w-4" />,
-          onClick: () => setActiveTab("participation"),
-          active: activeTab === "participation",
+          id: "group-portal",
+          label: "Portal",
+          icon: <Home className="h-4 w-4" />,
+          children: [
+            { id: "home", label: "Home", to: "/" },
+            { id: "events", label: "Events", to: "/past-events" },
+            { id: "gallery", label: "Gallery", to: "/gallery" },
+            ...(isAdmin || isCoAdmin
+              ? [{ id: "admin", label: isAdmin ? "Admin Panel" : "Co-admin", to: "/admin" }]
+              : []),
+          ],
         },
-        ...(!execRevoked
-          ? [
-              {
-                id: "applications",
-                label: "Applications",
-                badge: registrations.length,
-                icon: <ClipboardList className="h-4 w-4" />,
-                onClick: () => setActiveTab("applications"),
-                active: activeTab === "applications",
-              },
-            ]
-          : []),
-      ],
-    },
-    ...(showExecutiveWorkspace
-      ? [
-          {
-            label: "Event Tools",
-            items: [
-              {
-                id: "duty-leave",
-                label: "Duty Leave",
-                icon: <FileText className="h-4 w-4" />,
-                onClick: () => setActiveTab("duty-leave"),
-                active: activeTab === "duty-leave",
-              },
-              {
-                id: "participants",
-                label: "Participants",
-                icon: <Users className="h-4 w-4" />,
-                onClick: () => setActiveTab("participants"),
-                active: activeTab === "participants",
-              },
-              {
-                id: "certificates",
-                label: "Certificates",
-                icon: <Award className="h-4 w-4" />,
-                onClick: () => setActiveTab("certificates"),
-                active: activeTab === "certificates",
-              },
-              {
-                id: "documentation",
-                label: "Documentation",
-                icon: <FileUp className="h-4 w-4" />,
-                onClick: () => setActiveTab("documentation"),
-                active: activeTab === "documentation",
-              },
-              {
-                id: "team",
-                label: "ExeCom Directory",
-                icon: <UserCheck className="h-4 w-4" />,
-                onClick: () => setActiveTab("team"),
-                active: activeTab === "team",
-              },
-            ],
-          },
-        ]
-      : []),
-    {
-      label: "Portal",
-      items: [
-        { id: "home", label: "Home", icon: <Home className="h-4 w-4" />, to: "/" },
-        { id: "events", label: "Events", icon: <Calendar className="h-4 w-4" />, to: "/past-events" },
-        { id: "gallery", label: "Gallery", icon: <ImageIcon className="h-4 w-4" />, to: "/gallery" },
-        ...(isAdmin || isCoAdmin
-          ? [{ id: "admin", label: isAdmin ? "Admin Panel" : "Co-admin", icon: <ShieldCheck className="h-4 w-4" />, to: "/admin" }]
-          : []),
       ],
     },
   ];

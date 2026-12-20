@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { COMMUNITY_LIST } from "@/lib/communities";
 import { supabase } from "@/integrations/supabase/client";
 import { AnimatedBackground } from "@/components/AnimatedBackground";
+import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import {
@@ -81,6 +82,8 @@ export interface AppShellProps {
   hideFooter?: boolean;
   /** Optional search override (otherwise uses global portal search). */
   hideSearch?: boolean;
+  /** Hide the left sidebar and render the horizontal top Navbar instead (e.g. Home page). */
+  hideSidebar?: boolean;
 }
 
 const SIDEBAR_STORAGE_KEY = "ieprn-sidebar-collapsed";
@@ -100,6 +103,7 @@ export const AppShell = ({
   sectionLabel,
   hideFooter = false,
   hideSearch = false,
+  hideSidebar = false,
 }: AppShellProps) => {
   const { user, isAdmin, isCoAdmin, signOut } = useAuth();
   const navigate = useNavigate();
@@ -115,7 +119,7 @@ export const AppShell = ({
   const [hovered, setHovered] = useState(false);
   const collapsed = !pinnedOpen && !hovered;
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [expandedGroupId, setExpandedGroupId] = useState<string | null | undefined>(undefined);
   const [theme, setTheme] = useState<"light" | "dark">(() => getSavedThemeMode());
   const [profileInfo, setProfileInfo] = useState<{ full_name?: string | null; photo_url?: string | null } | null>(null);
 
@@ -334,10 +338,10 @@ export const AppShell = ({
         </div>
 
         {/* Navigation Groups */}
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 space-y-5">
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 space-y-3">
           {groups.map((group) => (
             <div key={group.label} className="space-y-1">
-              {!isNarrow && (
+              {!isNarrow && group.label && (
                 <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/80">
                   {group.label}
                 </div>
@@ -346,7 +350,8 @@ export const AppShell = ({
                 const hasChildren = Boolean(item.children && item.children.length > 0);
                 const hasActiveChild = hasChildren && item.children!.some((c) => c.active);
                 const isActive = item.active ?? (activeId ? activeId === item.id || hasActiveChild : hasActiveChild);
-                const isGroupOpen = openGroups[item.id] ?? hasActiveChild;
+                const isGroupOpen =
+                  expandedGroupId !== undefined ? expandedGroupId === item.id : hasActiveChild;
 
                 const baseClasses = `group flex w-full items-center gap-2.5 rounded-lg text-[13px] font-medium transition-colors ${
                   isNarrow ? "justify-center px-0 py-2.5" : "px-2.5 py-2"
@@ -397,7 +402,7 @@ export const AppShell = ({
                         title={isNarrow ? item.label : undefined}
                         onClick={() => {
                           if (hasChildren && !isNarrow) {
-                            setOpenGroups((prev) => ({ ...prev, [item.id]: !isGroupOpen }));
+                            setExpandedGroupId(isGroupOpen ? null : item.id);
                             if (item.onClick && !item.to) item.onClick();
                             return;
                           }
@@ -425,7 +430,7 @@ export const AppShell = ({
                               else if (sub.to) navigate(sub.to);
                               if (isMobileDrawer) setMobileOpen(false);
                             }}
-                            className={`block w-full truncate rounded-md px-2 py-1.5 text-left text-xs transition-colors ${
+                            className={`flex w-full items-center justify-between gap-2 truncate rounded-md px-2 py-1.5 text-left text-xs transition-colors ${
                               sub.active
                                 ? "bg-[hsl(var(--sidebar-accent))] text-[hsl(var(--sidebar-accent-foreground))] font-semibold"
                                 : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
@@ -494,6 +499,17 @@ export const AppShell = ({
       </div>
     );
   };
+
+  if (hideSidebar) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <AnimatedBackground />
+        <Navbar />
+        <main className="flex-1 min-w-0 overflow-x-clip">{children}</main>
+        {!hideFooter && <Footer />}
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen w-full min-w-0">
