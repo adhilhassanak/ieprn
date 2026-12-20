@@ -21,6 +21,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { getCommunity } from "@/lib/communities";
 import { toast } from "@/hooks/use-toast";
+import { compressImageFile } from "@/lib/imageCompression";
 
 import {
   Loader2,
@@ -251,20 +252,17 @@ const Register = () => {
     }));
   };
 
-  const onPhoto = (file: File | null) => {
+  const onPhoto = async (file: File | null) => {
     if (!file) return;
-
-    if (file.size > PHOTO_MAX) {
-      toast({
-        title: "Photo too large",
-        description: "Maximum size is 500 KB",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setPhoto(file);
-    setPhotoPreview(URL.createObjectURL(file));
+    toast({ title: "Compressing...", description: `Compressing ${file.name} to ~1 KB...` });
+    const compressed = await compressImageFile(file, { targetKb: 1 });
+    setSavedPhotoUrl(null);
+    setPhoto(compressed);
+    setPhotoPreview(URL.createObjectURL(compressed));
+    toast({
+      title: "Compressed",
+      description: `${(compressed.size / 1024).toFixed(1)} KB ready for upload.`,
+    });
   };
 
   const submit = async (e: FormEvent) => {

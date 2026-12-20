@@ -62,16 +62,57 @@ const ExecomCommunity = () => {
       });
   }, [user, community]);
 
-  const orderedMembers = useMemo(() => {
-    const rank = (m: Member) => {
+  const wingGroups = useMemo(() => {
+    const leadership: Member[] = [];
+    const heads: Record<string, { head: Member | null; members: Member[] }> = {};
+    const unassigned: Member[] = [];
+
+    const rankLeader = (m: Member) => {
       const pos = norm(m.current_position);
       if (isConvenor(pos)) return 0;
       if (isLead(pos) && !isSubLead(pos)) return 1;
-      if (isSubLead(pos)) return 2;
-      if (isHead(pos)) return 3;
-      return 4;
+      return 2;
     };
-    return [...members].sort((a, b) => rank(a) - rank(b));
+
+    for (const m of members) {
+      const pos = norm(m.current_position);
+      if (isConvenor(pos) || isLead(pos) || isSubLead(pos)) {
+        leadership.push(m);
+      } else if (isHead(pos)) {
+        const key = (m.current_position ?? "Head").trim();
+        heads[key] ??= { head: null, members: [] };
+        heads[key].head = m;
+      } else {
+        unassigned.push(m);
+      }
+    }
+
+    leadership.sort((a, b) => rankLeader(a) - rankLeader(b));
+
+    const headKeys = Object.keys(heads);
+    const others: Member[] = [];
+
+    for (const m of unassigned) {
+      if (m.parent_head && heads[m.parent_head]) {
+        heads[m.parent_head].members.push(m);
+        continue;
+      }
+      const pos = norm(m.current_position);
+      const matchedKey = headKeys.find((hk) => {
+        const stem = hk.toLowerCase().replace(/\bhead\b/g, "").trim();
+        return stem.length >= 2 && pos.includes(stem);
+      });
+      if (matchedKey) {
+        heads[matchedKey].members.push(m);
+      } else if (m.parent_head) {
+        heads[m.parent_head] ??= { head: null, members: [] };
+        heads[m.parent_head].members.push(m);
+      } else {
+        others.push(m);
+      }
+    }
+
+    return { leadership, heads, others };
   }, [members]);
 
   if (!community) return <Navigate to="/" replace />;
@@ -108,7 +149,7 @@ const ExecomCommunity = () => {
             <div className="flex items-center gap-2"><Phone className="h-3 w-3 text-primary shrink-0" />{c.phone}</div>
           </div>
         ) : (
-          <div className="mt-2.5 text-[11px] text-muted-foreground italic">{user ? "Contact visible to admins" : "Sign in to see contact"}</div>
+          <div className="mt-2.5 text-[11px] text-muted-foreground italic">{user ? "Contact visible to admins & ExeCom" : "Sign in to see contact"}</div>
         )}
       </div>
     );
@@ -133,8 +174,34 @@ const ExecomCommunity = () => {
             No approved ExeCom members yet for {community.short}.
           </div>
         ) : (
-          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {orderedMembers.map((m) => card(m, isConvenor(norm(m.current_position)) || isLead(norm(m.current_position))))}
+          <div className="space-y-6">
+            {wingGroups.leadership.length > 0 && (
+              <section className="space-y-2.5">
+                <div className="text-xs font-semibold uppercase tracking-widest text-gold">Leadership</div>
+                <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                  {wingGroups.leadership.map((m) => card(m, true))}
+                </div>
+              </section>
+            )}
+
+            {Object.entries(wingGroups.heads).map(([headName, group]) => (
+              <section key={headName} className="rounded-2xl border border-border/70 bg-card/60 p-4 space-y-3">
+                <div className="text-xs font-semibold uppercase tracking-widest text-gold">{headName}</div>
+                <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                  {group.head && card(group.head, true)}
+                  {group.members.map((m) => card(m))}
+                </div>
+              </section>
+            ))}
+
+            {wingGroups.others.length > 0 && (
+              <section className="space-y-2.5">
+                <div className="text-xs font-semibold uppercase tracking-widest text-gold">Members</div>
+                <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                  {wingGroups.others.map((m) => card(m))}
+                </div>
+              </section>
+            )}
           </div>
         )}
 

@@ -79,11 +79,16 @@ const EventCreate = () => {
   }, []);
 
 
-  const onPoster = (f: File | null) => {
+  const onPoster = async (f: File | null) => {
     if (!f) return;
-    if (f.size > POSTER_MAX) return toast({ title: "Poster too large", description: "Max 500 KB", variant: "destructive" });
-    setPoster(f);
-    setPosterPreview(URL.createObjectURL(f));
+    toast({ title: "Compressing...", description: `Compressing ${f.name} to ~1 KB...` });
+    const compressed = await compressImageFile(f, { targetKb: 1 });
+    setPoster(compressed);
+    setPosterPreview(URL.createObjectURL(compressed));
+    toast({
+      title: "Compressed",
+      description: `${(compressed.size / 1024).toFixed(1)} KB ready for upload.`,
+    });
   };
   const onPdf = (f: File | null) => {
     if (!f) return;
