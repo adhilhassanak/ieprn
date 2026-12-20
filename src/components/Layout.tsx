@@ -1,13 +1,25 @@
 import { ReactNode } from "react";
-import { Navbar } from "./Navbar";
-import { Footer } from "./Footer";
-import { AnimatedBackground } from "./AnimatedBackground";
+import { AppShell, type ShellNavGroup } from "./AppShell";
 
-export const Layout = ({ children }: { children: ReactNode }) => (
-  <div className="flex min-h-screen flex-col">
-    <AnimatedBackground />
-    <Navbar />
-    <main className="flex-1">{children}</main>
-    <Footer />
-  </div>
+export const Layout = ({
+  children,
+  sidebarGroups,
+  sidebarActiveId,
+  sectionLabel,
+  hideFooter,
+}: {
+  children: ReactNode;
+  sidebarGroups?: ShellNavGroup[];
+  sidebarActiveId?: string;
+  sectionLabel?: string;
+  hideFooter?: boolean;
+}) => (
+  <AppShell
+    customGroups={sidebarGroups}
+    activeId={sidebarActiveId}
+    sectionLabel={sectionLabel}
+    hideFooter={hideFooter}
+  >
+    {children}
+  </AppShell>
 );

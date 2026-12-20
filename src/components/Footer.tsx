@@ -10,12 +10,12 @@ const socialIcon = (k: "instagram" | "facebook" | "linkedin") => {
 
 export const Footer = () => {
   return (
-    <footer className="mt-12 sm:mt-20 border-t border-border bg-card/80 backdrop-blur-md">
-      <div className="container py-8 sm:py-12">
+    <footer className="mt-12 border-t border-border bg-card">
+      <div className="container py-8 sm:py-10">
         <div className="row g-4">
           <div className="col-12 col-sm-6 col-lg-3 space-y-3">
             <Link to="/" className="inline-flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-emerald text-primary-foreground shadow-sm">
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
                 <Sparkles className="h-4 w-4" />
               </span>
               <span className="text-base font-bold text-foreground">

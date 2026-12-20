@@ -13,11 +13,26 @@ export interface AdminSettings {
   theme_mode?: "light" | "dark";
 }
 
-/** Light mode is enforced across the entire application. */
-export const applyThemeMode = (_mode: "light" | "dark" = "light") => {
+export const THEME_MODE_KEY = "ieprn-theme-mode";
+
+export const getSavedThemeMode = (): "light" | "dark" => {
+  try {
+    return localStorage.getItem(THEME_MODE_KEY) === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+};
+
+/** Applies light or dark mode across the entire application and persists the choice. */
+export const applyThemeMode = (mode: "light" | "dark" = "light") => {
   const root = document.documentElement;
-  root.classList.remove("dark");
-  root.classList.add("light");
+  root.classList.remove("light", "dark");
+  root.classList.add(mode);
+  try {
+    localStorage.setItem(THEME_MODE_KEY, mode);
+  } catch {
+    // ignore storage errors
+  }
 };
 
 const hexToHsl = (hex: string): string => {
@@ -89,7 +104,8 @@ export function useAdminSettings() {
   const [settings, setSettings] = useState<AdminSettings | null>(null);
 
   const load = async () => {
-    applyThemeMode("light");
+    const initialMode = getSavedThemeMode();
+    applyThemeMode(initialMode);
     const { alpha, blur } = loadGlassPrefs();
     applyGlass(alpha, blur);
     const { data } = await supabase.from("admin_settings").select("*").limit(1).maybeSingle();
@@ -102,7 +118,7 @@ export function useAdminSettings() {
         gradientTo: (data as any).gradient_to,
       });
     }
-    applyThemeMode("light");
+    applyThemeMode(getSavedThemeMode());
   };
 
   useEffect(() => { load(); }, []);

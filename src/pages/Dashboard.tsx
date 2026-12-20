@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Layout } from "@/components/Layout";
-import { SidebarNav, type SidebarNavItem } from "@/components/SidebarNav";
+import { type ShellNavGroup } from "@/components/AppShell";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,9 @@ import {
   UserCheck,
   LayoutGrid,
   Award,
+  Home,
+  ShieldCheck,
+  Image as ImageIcon,
 } from "lucide-react";
 import { StudentTabs } from "@/components/dashboard/StudentTabs";
 import { ActivityCalendarView } from "@/components/dashboard/ActivityCalendarView";
@@ -78,7 +81,6 @@ const Dashboard = () => {
   const [selectedToolEventId, setSelectedToolEventId] = useState<string>("");
   const [docDriveUrl, setDocDriveUrl] = useState<string>("");
   const [savingDocUrl, setSavingDocUrl] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
 
   useEffect(() => {
     if (requestedTab) {
@@ -302,92 +304,106 @@ const Dashboard = () => {
     return true;
   });
 
-  const dashboardSidebarItems: SidebarNavItem[] = [
+  const dashboardSidebarGroups: ShellNavGroup[] = [
+    {
+      label: "Workspace",
+      items: [
+        ...(showExecutiveWorkspace
+          ? [
+              {
+                id: "workspace",
+                label: "ExeCom Workspace",
+                icon: <LayoutGrid className="h-4 w-4" />,
+                onClick: () => setActiveTab("workspace"),
+                active: activeTab === "workspace",
+              },
+            ]
+          : []),
+        {
+          id: "participation",
+          label: "My Participation",
+          icon: <CalendarCheck className="h-4 w-4" />,
+          onClick: () => setActiveTab("participation"),
+          active: activeTab === "participation",
+        },
+        ...(!execRevoked
+          ? [
+              {
+                id: "applications",
+                label: "Applications",
+                badge: registrations.length,
+                icon: <ClipboardList className="h-4 w-4" />,
+                onClick: () => setActiveTab("applications"),
+                active: activeTab === "applications",
+              },
+            ]
+          : []),
+      ],
+    },
     ...(showExecutiveWorkspace
       ? [
           {
-            id: "workspace",
-            label: "ExeCom Workspace",
-            icon: <LayoutGrid className="h-4 w-4" />,
-            onClick: () => setActiveTab("workspace"),
+            label: "Event Tools",
+            items: [
+              {
+                id: "duty-leave",
+                label: "Duty Leave",
+                icon: <FileText className="h-4 w-4" />,
+                onClick: () => setActiveTab("duty-leave"),
+                active: activeTab === "duty-leave",
+              },
+              {
+                id: "participants",
+                label: "Participants",
+                icon: <Users className="h-4 w-4" />,
+                onClick: () => setActiveTab("participants"),
+                active: activeTab === "participants",
+              },
+              {
+                id: "certificates",
+                label: "Certificates",
+                icon: <Award className="h-4 w-4" />,
+                onClick: () => setActiveTab("certificates"),
+                active: activeTab === "certificates",
+              },
+              {
+                id: "documentation",
+                label: "Documentation",
+                icon: <FileUp className="h-4 w-4" />,
+                onClick: () => setActiveTab("documentation"),
+                active: activeTab === "documentation",
+              },
+              {
+                id: "team",
+                label: "ExeCom Directory",
+                icon: <UserCheck className="h-4 w-4" />,
+                onClick: () => setActiveTab("team"),
+                active: activeTab === "team",
+              },
+            ],
           },
         ]
       : []),
     {
-      id: "participation",
-      label: "My Participation",
-      icon: <CalendarCheck className="h-4 w-4" />,
-      onClick: () => setActiveTab("participation"),
+      label: "Portal",
+      items: [
+        { id: "home", label: "Home", icon: <Home className="h-4 w-4" />, to: "/" },
+        { id: "events", label: "Events", icon: <Calendar className="h-4 w-4" />, to: "/past-events" },
+        { id: "gallery", label: "Gallery", icon: <ImageIcon className="h-4 w-4" />, to: "/gallery" },
+        ...(isAdmin || isCoAdmin
+          ? [{ id: "admin", label: isAdmin ? "Admin Panel" : "Co-admin", icon: <ShieldCheck className="h-4 w-4" />, to: "/admin" }]
+          : []),
+      ],
     },
-    ...(!execRevoked
-      ? [
-          {
-            id: "applications",
-            label: "ExeCom Applications",
-            badge: registrations.length,
-            icon: <Award className="h-4 w-4" />,
-            onClick: () => setActiveTab("applications"),
-          },
-        ]
-      : []),
-    ...(showExecutiveWorkspace
-      ? [
-          {
-            id: "duty-leave",
-            label: "Duty Leave",
-            icon: <FileText className="h-4 w-4" />,
-            onClick: () => setActiveTab("duty-leave"),
-          },
-          {
-            id: "participants",
-            label: "Participants",
-            icon: <Users className="h-4 w-4" />,
-            onClick: () => setActiveTab("participants"),
-          },
-          {
-            id: "certificates",
-            label: "Certificates",
-            icon: <Award className="h-4 w-4" />,
-            onClick: () => setActiveTab("certificates"),
-          },
-          {
-            id: "documentation",
-            label: "Documentation",
-            icon: <FileUp className="h-4 w-4" />,
-            onClick: () => setActiveTab("documentation"),
-          },
-          {
-            id: "team",
-            label: "ExeCom Directory",
-            icon: <UserCheck className="h-4 w-4" />,
-            onClick: () => setActiveTab("team"),
-          },
-        ]
-      : []),
   ];
 
   return (
-    <Layout>
-      <div className="flex w-full min-w-0 items-stretch">
-        <SidebarNav
-          title="IEprn Dashboard"
-          logo={
-            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-emerald text-primary-foreground shadow-sm">
-              <Sparkles className="h-4 w-4" />
-            </div>
-          }
-          items={dashboardSidebarItems}
-          activeId={activeTab}
-          collapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
-          onHoverChange={(hovered) => setSidebarCollapsed(!hovered)}
-          user={{
-            name: displayName,
-            email: user?.email,
-            photoUrl: profile?.photo_url,
-          }}
-        />
-        <div className="flex-1 min-w-0 overflow-x-clip px-3 sm:px-5 lg:px-6 py-5 md:py-6 space-y-5">
+    <Layout
+      sidebarGroups={dashboardSidebarGroups}
+      sidebarActiveId={activeTab}
+      sectionLabel="Dashboard"
+    >
+      <div className="w-full min-w-0 px-4 sm:px-6 lg:px-8 py-5 md:py-6 space-y-5">
         {/* WORKSPACE HEADER */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -1088,7 +1104,6 @@ const Dashboard = () => {
             </TabsContent>
           )}
         </Tabs>
-      </div>
       </div>
     </Layout>
   );

@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
-import { AnimatedBackground } from "@/components/AnimatedBackground";
-import { SidebarNav, type SidebarNavItem } from "@/components/SidebarNav";
+import { AppShell, type ShellNavGroup } from "@/components/AppShell";
 import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +41,8 @@ import {
   Menu,
   RefreshCw,
   UserCircle2,
+  Home,
+  LayoutDashboard,
   type LucideIcon,
 } from "lucide-react";
 import { EditApplicationDialog } from "@/components/admin/EditApplicationDialog";
@@ -145,7 +144,6 @@ const Admin = () => {
   const [activeTab, setActiveTab] = useState<AdminTabKey>("regs");
   const [refreshing, setRefreshing] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
 
   const activeTabMeta =
     ADMIN_NAV_GROUPS.flatMap((group) => group.items).find((item) => item.value === activeTab) ??
@@ -313,82 +311,51 @@ const Admin = () => {
   const pendingEventsCount = events.filter((e) => e.status === "pending").length;
   const adminProfile = user ? profileMap[user.id] : undefined;
 
-  const GROUP_ICONS: Record<string, LucideIcon> = {
-    Members: Users,
-    "Events & Calendar": CalendarDays,
-    Content: Image,
-    System: Settings,
-  };
-
-  const adminSidebarItems: SidebarNavItem[] = ADMIN_NAV_GROUPS.map((group) => {
-    const GroupIcon = GROUP_ICONS[group.label] ?? ClipboardList;
-    const groupBadge =
-      group.label === "Members" && pendingCount > 0
-        ? pendingCount
-        : group.label === "Events & Calendar" && pendingEventsCount > 0
-        ? pendingEventsCount
-        : undefined;
-    return {
-      id: `group-${group.label}`,
+  const adminSidebarGroups: ShellNavGroup[] = [
+    ...ADMIN_NAV_GROUPS.map((group) => ({
       label: group.label,
-      icon: <GroupIcon className="h-4 w-4" />,
-      badge: groupBadge,
-      onClick: () => {
-        if (sidebarCollapsed && group.items[0]) {
-          setActiveTab(group.items[0].value);
-        }
-      },
-      children: group.items.map((item) => ({
-        id: item.value,
-        label:
+      items: group.items.map((item) => {
+        const Icon = item.icon;
+        const badge =
           item.value === "regs" && pendingCount > 0
-            ? `${item.label} (${pendingCount})`
+            ? pendingCount
             : item.value === "events" && pendingEventsCount > 0
-            ? `${item.label} (${pendingEventsCount})`
-            : item.label,
-        active: activeTab === item.value,
-        onClick: () => setActiveTab(item.value),
-      })),
-    };
-  });
+            ? pendingEventsCount
+            : undefined;
+        return {
+          id: item.value,
+          label: item.label,
+          icon: <Icon className="h-4 w-4" />,
+          badge,
+          active: activeTab === item.value,
+          onClick: () => setActiveTab(item.value),
+        };
+      }),
+    })),
+    {
+      label: "Portal",
+      items: [
+        { id: "home", label: "Home", icon: <Home className="h-4 w-4" />, to: "/" },
+        { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" />, to: "/dashboard" },
+      ],
+    },
+  ];
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <AnimatedBackground />
-      <Navbar />
-
-      <div className="flex w-full min-w-0 flex-1 items-stretch">
-        <SidebarNav
-          title="Admin Panel"
-          logo={
-            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-emerald text-primary-foreground shadow-sm">
-              <Shield className="h-4 w-4" />
-            </div>
-          }
-          items={adminSidebarItems}
-          activeId={activeTab}
-          collapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
-          onHoverChange={(hovered) => setSidebarCollapsed(!hovered)}
-          user={{
-            name:
-              adminProfile?.full_name ||
-              (user?.user_metadata as any)?.full_name ||
-              user?.email ||
-              "Admin",
-            email: user?.email,
-            photoUrl: adminProfile?.photo_url ?? null,
-          }}
-        />
-        <Tabs
-          value={activeTab}
-          onValueChange={(value) => setActiveTab(value as AdminTabKey)}
-          className="flex-1 min-w-0 flex flex-col"
-        >
-        {/* MOBILE MENUBAR */}
-        <aside
+    <AppShell
+      customGroups={adminSidebarGroups}
+      activeId={activeTab}
+      sectionLabel="Administration"
+    >
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => setActiveTab(value as AdminTabKey)}
+        className="flex-1 min-w-0 flex flex-col"
+      >
+        {/* MOBILE SECTION SWITCHER */}
+        <div
           aria-label="Admin sections"
-          className="md:hidden border-b border-border bg-background/95 backdrop-blur-md p-3 z-30"
+          className="lg:hidden border-b border-border bg-card/90 backdrop-blur-sm p-3"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <Button
@@ -465,11 +432,11 @@ const Admin = () => {
               </div>
             ))}
           </div>
-        </aside>
+        </div>
 
         {/* RIGHT SCROLLING CONTENT AREA */}
         <div className="flex-1 flex flex-col min-w-0 overflow-x-clip">
-          <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 md:py-8 max-w-6xl w-full mx-auto space-y-6">
+          <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 md:py-7 max-w-6xl w-full mx-auto space-y-5">
             {activeTab === "regs" && (
               <div>
                 <BackButton />
@@ -1190,10 +1157,8 @@ const Admin = () => {
               </TabsContent>
             </section>
           </main>
-          <Footer />
         </div>
       </Tabs>
-      </div>
 
       <EditApplicationDialog
         open={editOpen}
@@ -1201,7 +1166,7 @@ const Admin = () => {
         reg={editing}
         onSaved={load}
       />
-    </div>
+    </AppShell>
   );
 };
 

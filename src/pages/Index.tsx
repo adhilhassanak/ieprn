@@ -236,64 +236,35 @@ const Index = () => {
 
       <AnnouncementBanner />
 
-      {/* HERO — Crisp Light Blue Editorial Split + Bootstrap Mobile Grid */}
-      <section className="relative overflow-hidden border-b border-border bg-white">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_55%_at_12%_0%,rgba(37,99,235,0.09),transparent_60%),radial-gradient(ellipse_55%_45%_at_92%_12%,rgba(245,158,11,0.08),transparent_55%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:26px_26px] opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
-        />
-
-        <div className="container relative pt-7 pb-9 sm:pt-12 sm:pb-14 lg:pt-16 lg:pb-16">
+      {/* HERO — Clean Editorial Split */}
+      <section className="relative overflow-hidden border-b border-border bg-card/60">
+        <div className="container relative pt-8 pb-10 sm:pt-12 sm:pb-14 lg:pt-14 lg:pb-14">
           <div className="row align-items-center g-4 g-lg-5">
             {/* Left Column: Headline, CTAs & Community Pills */}
             <div className="col-12 col-lg-7 text-center text-lg-start">
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35 }}
-                className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] sm:text-xs font-semibold text-blue-700"
-              >
-                <span className="h-2 w-2 rounded-full bg-blue-600 animate-pulse" />
+              <div className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-1 text-[11px] sm:text-xs font-medium text-muted-foreground">
+                <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                 <span>College of Engineering Perumon · I&amp;E Ecosystem</span>
-              </motion.div>
+              </div>
 
-              <motion.h1
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.05 }}
-                className="mt-4 text-[1.95rem] leading-[1.1] font-extrabold tracking-tight text-slate-900 sm:text-5xl xl:text-[3.45rem]"
-              >
+              <h1 className="mt-4 text-[1.95rem] leading-[1.12] font-bold tracking-tight text-foreground sm:text-5xl xl:text-[3.1rem]">
                 Build Bold Ideas.{" "}
-                <span className="bg-gradient-to-r from-blue-600 via-sky-600 to-amber-600 bg-clip-text text-transparent">
+                <span className="text-primary">
                   Launch Together.
                 </span>
-              </motion.h1>
+              </h1>
 
-              <motion.p
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.1 }}
-                className="mt-3.5 sm:mt-4 max-w-2xl mx-auto lg:mx-0 text-sm sm:text-base md:text-[17px] text-slate-600 leading-relaxed"
-              >
-                The central portal for student startups, hands-on workshops, hackathons, and campus leadership across IIC, IEDC, E-Cell, ED Club, and R&amp;D Cell at CEP.
-              </motion.p>
+              <p className="mt-3.5 sm:mt-4 max-w-2xl mx-auto lg:mx-0 text-sm sm:text-base text-muted-foreground leading-relaxed">
+                The central portal for student startups, hands-on workshops, hackathons, and campus leadership across IIC, E-Cell, ED Club, and R&amp;D Cell at CEP.
+              </p>
 
-              {/* Bootstrap Responsive CTA Row */}
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.15 }}
-                className="mt-6 row g-2 justify-content-center justify-content-lg-start"
-              >
+              {/* Responsive CTA Row */}
+              <div className="mt-6 row g-2 justify-content-center justify-content-lg-start">
                 <div className="col-12 col-sm-auto">
                   <Button
                     asChild
                     size="lg"
-                    className="w-full sm:w-auto h-11 rounded-xl px-5 text-sm font-semibold bg-gradient-emerald text-white shadow-glow-emerald hover:opacity-95"
+                    className="w-full sm:w-auto h-10 rounded-lg px-5 text-sm font-medium bg-primary text-primary-foreground shadow-sm hover:opacity-95"
                   >
                     <Link to="/auth?mode=signup">
                       Join the Portal
@@ -307,25 +278,25 @@ const Index = () => {
                     asChild
                     size="lg"
                     variant="outline"
-                    className="w-full sm:w-auto h-11 rounded-xl px-5 text-sm font-semibold border-slate-300 bg-white text-slate-800 hover:border-blue-400 hover:bg-blue-50/60 hover:text-blue-700"
+                    className="w-full sm:w-auto h-10 rounded-lg px-5 text-sm font-medium border-border bg-background text-foreground hover:border-primary/50 hover:bg-secondary"
                   >
                     <a href="#communities">
-                      <Compass className="mr-2 h-4 w-4 text-amber-600 shrink-0" />
+                      <Compass className="mr-2 h-4 w-4 text-gold shrink-0" />
                       Explore Clubs
                     </a>
                   </Button>
                 </div>
-              </motion.div>
+              </div>
 
               {/* Quick Club Directory Strip */}
-              <div className="mt-6 pt-5 border-t border-slate-200/80">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+              <div className="mt-6 pt-5 border-t border-border">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2.5">
                   Campus Communities
                 </div>
                 <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
                   {COMMUNITY_LIST.map((c) => {
                     const pillClass =
-                      "inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/90 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 transition-colors";
+                      "inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:border-primary/50 hover:bg-secondary transition-colors";
                     return c.site_url ? (
                       <a
                         key={c.key}
@@ -336,7 +307,7 @@ const Index = () => {
                       >
                         <CommunityLogo community={c.short} size={18} />
                         <span>{c.short}</span>
-                        <ArrowUpRight className="h-3 w-3 text-slate-400" />
+                        <ArrowUpRight className="h-3 w-3 text-muted-foreground" />
                       </a>
                     ) : (
                       <Link key={c.key} to={`/register/${c.key}`} className={pillClass}>
@@ -350,21 +321,16 @@ const Index = () => {
             </div>
 
             {/* Right Column: Stats + Desktop-only Featured Event */}
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.12 }}
-              className="col-12 col-lg-5 space-y-3"
-            >
-              {/* Featured Upcoming Event — Desktop only (hidden on mobile as requested) */}
+            <div className="col-12 col-lg-5 space-y-3">
+              {/* Featured Upcoming Event — Desktop only */}
               {featuredEvent ? (
-                <div className="d-none d-lg-block rounded-3xl border border-slate-200 bg-white p-4 shadow-elevated">
+                <div className="d-none d-lg-block rounded-xl border border-border bg-card p-4 shadow-sm">
                   <div className="flex items-center justify-between gap-2 pb-3">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-800">
-                      <Sparkles className="h-3 w-3 text-amber-600" />
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-accent border border-border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-accent-foreground">
+                      <Sparkles className="h-3 w-3 text-gold" />
                       Next Up
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary border border-border px-2.5 py-0.5 text-[11px] font-medium text-foreground">
                       <CommunityLogo community={featuredEvent.community} size={14} />
                       {featuredEvent.community}
                     </span>
@@ -372,42 +338,42 @@ const Index = () => {
 
                   <Link
                     to={`/events/${featuredEvent.slug ?? featuredEvent.id}`}
-                    className="block aspect-[16/10] overflow-hidden rounded-2xl bg-slate-100 border border-slate-200/70"
+                    className="block aspect-[16/10] overflow-hidden rounded-lg bg-secondary border border-border"
                   >
                     {featuredEvent.poster_url ? (
                       <img
                         src={featuredEvent.poster_url}
                         alt={featuredEvent.name}
-                        className="h-full w-full object-cover hover:scale-105 transition-transform duration-500"
+                        className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="grid h-full w-full place-items-center bg-gradient-emerald text-white">
+                      <div className="grid h-full w-full place-items-center bg-primary text-primary-foreground">
                         <Calendar className="h-12 w-12 opacity-85" />
                       </div>
                     )}
                   </Link>
 
-                  <div className="pt-3.5 px-1">
-                    <h2 className="text-lg font-bold text-slate-900 line-clamp-1">
+                  <div className="pt-3.5 px-0.5">
+                    <h2 className="text-base font-semibold text-foreground line-clamp-1">
                       {featuredEvent.name}
                     </h2>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       {featuredEvent.event_date && (
                         <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5 text-blue-600" />
+                          <Clock className="h-3.5 w-3.5 text-primary" />
                           {new Date(featuredEvent.event_date).toLocaleDateString()}
                         </span>
                       )}
                       {featuredEvent.venue && (
                         <span className="inline-flex items-center gap-1 truncate">
-                          <MapPin className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                          <MapPin className="h-3.5 w-3.5 text-gold shrink-0" />
                           <span className="truncate">{featuredEvent.venue}</span>
                         </span>
                       )}
                     </div>
                     <Button
                       asChild
-                      className="mt-3.5 w-full rounded-xl bg-gradient-emerald text-white font-semibold shadow-sm hover:opacity-95"
+                      className="mt-3.5 w-full rounded-lg font-medium"
                     >
                       <Link to={`/events/${featuredEvent.slug ?? featuredEvent.id}`}>
                         Register Now
@@ -417,13 +383,13 @@ const Index = () => {
                   </div>
                 </div>
               ) : (
-                <div className="d-none d-lg-block rounded-3xl border border-slate-200 bg-white p-5 shadow-elevated space-y-3">
+                <div className="d-none d-lg-block rounded-xl border border-border bg-card p-5 shadow-sm space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-700">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
                       <Layers className="h-3.5 w-3.5" />
                       Active Campus Hubs
                     </span>
-                    <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
+                    <span className="rounded-md bg-secondary border border-border px-2 py-0.5 text-[11px] font-medium text-foreground">
                       {COMMUNITY_LIST.length} Chapters
                     </span>
                   </div>
@@ -438,16 +404,16 @@ const Index = () => {
                               window.open(c.site_url, "_blank", "noreferrer");
                             }
                           }}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 p-3 hover:border-blue-300 hover:bg-blue-50/70 transition-all"
+                          className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background p-3 hover:border-primary/40 hover:bg-secondary/60 transition-colors"
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <CommunityLogo community={c.short} size={30} />
+                            <CommunityLogo community={c.short} size={28} />
                             <div className="min-w-0">
-                              <div className="text-sm font-bold text-slate-900 truncate">{c.short}</div>
-                              <div className="text-[11px] text-slate-500 truncate">{c.name}</div>
+                              <div className="text-xs font-semibold text-foreground truncate">{c.short}</div>
+                              <div className="text-[11px] text-muted-foreground truncate">{c.name}</div>
                             </div>
                           </div>
-                          <ArrowRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                          <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         </Link>
                       </div>
                     ))}
@@ -455,57 +421,57 @@ const Index = () => {
                 </div>
               )}
 
-              {/* Bootstrap 3-Column Bento Stats Row */}
+              {/* 3-Column Stats Row */}
               <div className="row g-2 g-sm-3">
                 <div className="col-4">
-                  <div className="rounded-xl sm:rounded-2xl border border-slate-200 bg-slate-50/90 p-2.5 sm:p-3.5 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-1.5 text-center sm:text-start h-full">
+                  <div className="rounded-xl border border-border bg-card p-3 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-1.5 text-center sm:text-start h-full shadow-sm">
                     <div>
-                      <div className="text-lg sm:text-xl font-extrabold tabular-nums text-slate-900 leading-none">
+                      <div className="text-lg sm:text-xl font-bold tabular-nums text-foreground leading-none">
                         {COMMUNITY_LIST.length}
                       </div>
-                      <div className="mt-1 text-[10px] sm:text-xs font-medium text-slate-600">
+                      <div className="mt-1 text-[10px] sm:text-xs font-medium text-muted-foreground">
                         Communities
                       </div>
                     </div>
-                    <div className="grid h-7 w-7 sm:h-8 sm:w-8 shrink-0 place-items-center rounded-lg bg-blue-100 text-blue-700">
+                    <div className="grid h-7 w-7 sm:h-8 sm:w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
                       <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </div>
                   </div>
                 </div>
 
                 <div className="col-4">
-                  <div className="rounded-xl sm:rounded-2xl border border-slate-200 bg-slate-50/90 p-2.5 sm:p-3.5 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-1.5 text-center sm:text-start h-full">
+                  <div className="rounded-xl border border-border bg-card p-3 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-1.5 text-center sm:text-start h-full shadow-sm">
                     <div>
-                      <div className="text-lg sm:text-xl font-extrabold tabular-nums text-slate-900 leading-none">
+                      <div className="text-lg sm:text-xl font-bold tabular-nums text-foreground leading-none">
                         {events.length}
                       </div>
-                      <div className="mt-1 text-[10px] sm:text-xs font-medium text-slate-600">
+                      <div className="mt-1 text-[10px] sm:text-xs font-medium text-muted-foreground">
                         Events Hosted
                       </div>
                     </div>
-                    <div className="grid h-7 w-7 sm:h-8 sm:w-8 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700">
+                    <div className="grid h-7 w-7 sm:h-8 sm:w-8 shrink-0 place-items-center rounded-lg bg-gold/15 text-gold">
                       <CalendarCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </div>
                   </div>
                 </div>
 
                 <div className="col-4">
-                  <div className="rounded-xl sm:rounded-2xl border border-slate-200 bg-slate-50/90 p-2.5 sm:p-3.5 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-1.5 text-center sm:text-start h-full">
+                  <div className="rounded-xl border border-border bg-card p-3 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-1.5 text-center sm:text-start h-full shadow-sm">
                     <div>
-                      <div className="text-lg sm:text-xl font-extrabold tabular-nums text-slate-900 leading-none">
+                      <div className="text-lg sm:text-xl font-bold tabular-nums text-foreground leading-none">
                         100%
                       </div>
-                      <div className="mt-1 text-[10px] sm:text-xs font-medium text-slate-600">
+                      <div className="mt-1 text-[10px] sm:text-xs font-medium text-muted-foreground">
                         Student Led
                       </div>
                     </div>
-                    <div className="grid h-7 w-7 sm:h-8 sm:w-8 shrink-0 place-items-center rounded-lg bg-sky-100 text-sky-700">
+                    <div className="grid h-7 w-7 sm:h-8 sm:w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
                       <Rocket className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     </div>
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
@@ -740,18 +706,18 @@ const Index = () => {
             <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
               Stay Connected
             </p>
-            <h2 className="mt-1 text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900">
+            <h2 className="mt-1 text-xl sm:text-2xl md:text-3xl font-bold text-foreground">
               Follow our <span className="text-gradient-emerald">communities</span>
             </h2>
-            <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-slate-600 max-w-lg mx-auto">
+            <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-muted-foreground max-w-lg mx-auto">
               Stay updated on campus workshops, speaker sessions, and startup calls.
             </p>
 
             <div className="mt-6 sm:mt-8 row g-2 g-sm-3 justify-content-center">
               {COMMUNITY_LIST.map((c) => (
                 <div key={c.key} className="col-6 col-md-4 col-lg-3">
-                  <div className="flex flex-col items-center gap-2.5 sm:gap-3 rounded-xl sm:rounded-2xl border border-slate-200 bg-white/95 p-3 sm:p-4 h-full shadow-sm">
-                    <div className="text-xs sm:text-sm font-bold text-slate-900 text-center">
+                  <div className="flex flex-col items-center gap-2.5 sm:gap-3 rounded-xl border border-border bg-card p-3 sm:p-4 h-full shadow-sm">
+                    <div className="text-xs sm:text-sm font-semibold text-foreground text-center">
                       {c.short}
                     </div>
 
@@ -762,7 +728,7 @@ const Index = () => {
                           target="_blank"
                           rel="noreferrer"
                           aria-label={`${c.short} Instagram`}
-                          className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-600 hover:shadow-sm transition-all"
+                          className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-lg border border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors"
                         >
                           <Instagram className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         </a>
@@ -774,7 +740,7 @@ const Index = () => {
                           target="_blank"
                           rel="noreferrer"
                           aria-label={`${c.short} Facebook`}
-                          className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-600 hover:shadow-sm transition-all"
+                          className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-lg border border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors"
                         >
                           <Facebook className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         </a>
@@ -786,7 +752,7 @@ const Index = () => {
                           target="_blank"
                           rel="noreferrer"
                           aria-label={`${c.short} LinkedIn`}
-                          className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-600 hover:shadow-sm transition-all"
+                          className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-lg border border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary transition-colors"
                         >
                           <Linkedin className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         </a>

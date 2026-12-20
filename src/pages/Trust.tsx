@@ -3,12 +3,12 @@ import { BackButton } from "@/components/BackButton";
 import { ShieldCheck, Lock, Database, UserCheck, FileText, AlertTriangle, Mail } from "lucide-react";
 
 const Section = ({ icon: Icon, title, children }: { icon: any; title: string; children: React.ReactNode }) => (
-  <div className="glass rounded-2xl p-6">
+  <div className="glass-card p-6">
     <div className="flex items-center gap-3 mb-3">
-      <div className="h-10 w-10 rounded-lg bg-gradient-emerald grid place-items-center shadow-glow-emerald">
-        <Icon className="h-5 w-5 text-primary-foreground" />
+      <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary grid place-items-center shrink-0">
+        <Icon className="h-4.5 w-4.5" />
       </div>
-      <h2 className="text-xl font-semibold">{title}</h2>
+      <h2 className="text-lg font-semibold text-foreground">{title}</h2>
     </div>
     <div className="text-sm text-muted-foreground leading-relaxed space-y-2">{children}</div>
   </div>

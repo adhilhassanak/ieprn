@@ -3,13 +3,13 @@
 @tailwind utilities;
 
 /* ============================================
-   IE-Prn — Crisp Light Royal Blue Theme
+   IEprn — Established SaaS Design System
+   Light (default) & Dark Themes
    ============================================ */
 
 @layer base {
   :root {
-    /* Light Surfaces */
-    --background: 216 38% 98%;
+    --background: 220 33% 98%;
     --foreground: 222 47% 11%;
 
     --card: 0 0% 100%;
@@ -18,66 +18,113 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    /* Royal Cobalt Blue primary with warm Amber accent */
+    /* IEprn brand colors: Royal Blue primary + warm Amber accent */
     --primary: 221 83% 48%;
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 205 90% 48%;
+    --primary-glow: 214 88% 54%;
 
     --gold: 32 90% 44%;
     --gold-foreground: 0 0% 100%;
 
-    --secondary: 216 30% 94%;
-    --secondary-foreground: 222 40% 16%;
+    --secondary: 220 20% 95%;
+    --secondary-foreground: 222 35% 18%;
 
-    --muted: 216 26% 94%;
-    --muted-foreground: 218 16% 42%;
+    --muted: 220 20% 95%;
+    --muted-foreground: 218 14% 43%;
 
-    --accent: 218 65% 94%;
-    --accent-foreground: 221 60% 22%;
+    --accent: 217 65% 95%;
+    --accent-foreground: 221 68% 28%;
 
-    --destructive: 0 76% 48%;
+    --destructive: 0 74% 48%;
     --destructive-foreground: 0 0% 100%;
     --vivid-foreground: 0 0% 100%;
 
-    --border: 217 24% 88%;
-    --input: 217 22% 84%;
+    --border: 220 18% 89%;
+    --input: 220 16% 85%;
     --ring: 221 83% 48%;
 
-    --radius: 0.75rem;
+    --radius: 0.625rem;
 
-    --gradient-bg:
-      radial-gradient(ellipse 75% 48% at 12% 0%, hsl(218 92% 93% / 0.70), transparent 58%),
-      radial-gradient(ellipse 58% 42% at 92% 10%, hsl(34 90% 92% / 0.45), transparent 54%),
-      linear-gradient(180deg, hsl(216 40% 98.5%), hsl(215 30% 96.5%));
+    --gradient-bg: linear-gradient(180deg, hsl(220 33% 98.5%), hsl(220 28% 96.5%));
+    --gradient-gold: linear-gradient(135deg, hsl(32 90% 44%), hsl(26 86% 42%));
+    --gradient-emerald: linear-gradient(135deg, hsl(221 83% 48%), hsl(214 84% 44%));
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%), hsl(0 0% 100%));
 
-    --gradient-gold: linear-gradient(135deg, hsl(34 92% 48%), hsl(22 88% 44%));
+    --shadow-glow-emerald: 0 1px 2px hsl(222 47% 11% / 0.06), 0 4px 12px -4px hsl(221 83% 48% / 0.22);
+    --shadow-glow-gold: 0 1px 2px hsl(222 47% 11% / 0.06), 0 4px 12px -4px hsl(32 90% 44% / 0.20);
+    --shadow-elevated: 0 1px 3px hsl(222 47% 11% / 0.05), 0 8px 24px -12px hsl(222 47% 11% / 0.12);
 
-    --gradient-emerald: linear-gradient(135deg, hsl(221 83% 48%), hsl(204 88% 46%));
-
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%), hsl(216 32% 98.5%));
-
-    --shadow-glow-emerald: 0 10px 26px -6px hsl(221 83% 48% / 0.24);
-
-    --shadow-glow-gold: 0 10px 26px -6px hsl(32 90% 44% / 0.22);
-
-    --shadow-elevated: 0 14px 36px -12px hsl(222 47% 14% / 0.10), 0 2px 6px -1px hsl(222 47% 14% / 0.05);
-
-    --glass-blur: 14px;
-    --glass-alpha: 0.92;
+    --glass-blur: 10px;
+    --glass-alpha: 0.96;
     --glass-bg: hsl(0 0% 100% / var(--glass-alpha));
-    --glass-border: hsl(217 24% 87% / 0.9);
+    --glass-border: hsl(220 18% 89%);
 
     --transition-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* Sidebar */
+    /* Sidebar (Light) */
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 222 47% 12%;
+    --sidebar-foreground: 222 30% 24%;
     --sidebar-primary: 221 83% 48%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 218 55% 95%;
-    --sidebar-accent-foreground: 222 47% 12%;
-    --sidebar-border: 217 24% 88%;
+    --sidebar-accent: 217 85% 96%;
+    --sidebar-accent-foreground: 221 83% 44%;
+    --sidebar-border: 220 18% 90%;
     --sidebar-ring: 221 83% 48%;
+  }
+
+  .dark {
+    --background: 229 22% 13%;
+    --foreground: 216 28% 93%;
+
+    --card: 230 21% 17%;
+    --card-foreground: 216 28% 93%;
+
+    --popover: 230 21% 17%;
+    --popover-foreground: 216 28% 93%;
+
+    --primary: 217 91% 62%;
+    --primary-foreground: 0 0% 100%;
+    --primary-glow: 213 94% 68%;
+
+    --gold: 36 92% 55%;
+    --gold-foreground: 229 25% 11%;
+
+    --secondary: 230 18% 22%;
+    --secondary-foreground: 216 24% 88%;
+
+    --muted: 230 18% 21%;
+    --muted-foreground: 220 14% 65%;
+
+    --accent: 224 30% 24%;
+    --accent-foreground: 217 91% 72%;
+
+    --destructive: 0 72% 56%;
+    --destructive-foreground: 0 0% 100%;
+    --vivid-foreground: 0 0% 100%;
+
+    --border: 230 16% 25%;
+    --input: 230 16% 27%;
+    --ring: 217 91% 62%;
+
+    --gradient-bg: linear-gradient(180deg, hsl(229 22% 13%), hsl(229 24% 11%));
+    --gradient-card: linear-gradient(180deg, hsl(230 21% 17%), hsl(230 21% 16.5%));
+
+    --shadow-glow-emerald: 0 1px 2px hsl(0 0% 0% / 0.25), 0 4px 12px -4px hsl(217 91% 62% / 0.28);
+    --shadow-glow-gold: 0 1px 2px hsl(0 0% 0% / 0.25), 0 4px 12px -4px hsl(36 92% 55% / 0.22);
+    --shadow-elevated: 0 2px 6px hsl(0 0% 0% / 0.22), 0 12px 28px -12px hsl(0 0% 0% / 0.42);
+
+    --glass-bg: hsl(230 21% 17% / 0.96);
+    --glass-border: hsl(230 16% 25%);
+
+    /* Sidebar (Dark Navy #292C3D) */
+    --sidebar-background: 231 20% 20%;
+    --sidebar-foreground: 220 18% 82%;
+    --sidebar-primary: 217 91% 62%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 224 42% 28%;
+    --sidebar-accent-foreground: 217 91% 74%;
+    --sidebar-border: 230 16% 27%;
+    --sidebar-ring: 217 91% 62%;
   }
 }
 
@@ -90,15 +137,21 @@
 
   html {
     scroll-behavior: smooth;
+  }
+
+  html.light {
     color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
     @apply text-foreground antialiased bg-background;
     background: var(--gradient-bg);
-    background-attachment: fixed;
     min-height: 100vh;
-    font-family: "Inter", "Aptos", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -132,17 +185,13 @@
 
 @layer components {
   .glass {
-    background: hsl(var(--card) / 0.92);
-    backdrop-filter: blur(var(--glass-blur));
-    -webkit-backdrop-filter: blur(var(--glass-blur));
+    background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
-    box-shadow: 0 1px 2px hsl(222 47% 12% / 0.04), 0 8px 20px -14px hsl(222 47% 12% / 0.10);
+    box-shadow: 0 1px 2px hsl(222 47% 11% / 0.04);
   }
 
   .glass-strong {
-    background: hsl(var(--card) / 0.97);
-    backdrop-filter: blur(calc(var(--glass-blur) + 4px));
-    -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 4px));
+    background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
     box-shadow: var(--shadow-elevated);
   }
@@ -151,35 +200,25 @@
     background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
     border-radius: var(--radius);
-    box-shadow: 0 1px 2px hsl(222 47% 12% / 0.04), 0 6px 18px -12px hsl(222 47% 12% / 0.09);
-    transition: transform 0.22s var(--transition-smooth), border-color 0.22s var(--transition-smooth), box-shadow 0.22s var(--transition-smooth);
+    box-shadow: 0 1px 2px hsl(222 47% 11% / 0.04);
+    transition: border-color 0.18s var(--transition-smooth), box-shadow 0.18s var(--transition-smooth);
   }
 
   .glass-card:hover {
-    border-color: hsl(var(--primary) / 0.4);
-    transform: translateY(-2px);
+    border-color: hsl(var(--primary) / 0.35);
     box-shadow: var(--shadow-elevated);
   }
 
   .text-gradient-gold {
-    background: var(--gradient-gold);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: hsl(var(--gold));
   }
 
   .text-gradient-emerald {
-    background: var(--gradient-emerald);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: hsl(var(--primary));
   }
 
   .text-gradient {
-    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--gold)));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: hsl(var(--primary));
   }
 
   @keyframes ieprnBlobFloatA {
@@ -232,17 +271,6 @@
     animation: ieprnAmbientPulse 18s ease-in-out infinite;
     will-change: opacity;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .animate-blob-slow,
-    .animate-blob-slower,
-    .animate-blob-drift,
-    .animate-shape-float,
-    .animate-shape-float-reverse,
-    .animate-ambient-pulse {
-      animation: none !important;
-      will-change: auto;
-    }
-  }
 
   .glow-emerald {
     box-shadow: var(--shadow-glow-emerald);
@@ -253,13 +281,13 @@
   }
 
   .glow-blue {
-    box-shadow: 0 10px 26px -6px hsl(var(--primary) / 0.24);
+    box-shadow: 0 1px 2px hsl(222 47% 11% / 0.06), 0 4px 12px -4px hsl(var(--primary) / 0.22);
   }
 
   .grid-pattern {
     background-image:
-      linear-gradient(hsl(var(--primary) / 0.045) 1px, transparent 1px),
-      linear-gradient(90deg, hsl(var(--primary) / 0.045) 1px, transparent 1px);
+      linear-gradient(hsl(var(--primary) / 0.032) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--primary) / 0.032) 1px, transparent 1px);
     background-size: 56px 56px;
     mask-image: linear-gradient(to bottom, black, transparent 86%);
   }
@@ -269,18 +297,28 @@
 
 @layer utilities {
   .transition-smooth {
-    transition: all 0.25s var(--transition-smooth);
+    transition: all 0.2s var(--transition-smooth);
   }
 
   .portal-atmosphere {
     background-image:
-      linear-gradient(90deg, hsl(var(--primary) / 0.04) 1px, transparent 1px),
-      linear-gradient(hsl(var(--primary) / 0.04) 1px, transparent 1px);
+      linear-gradient(90deg, hsl(var(--primary) / 0.032) 1px, transparent 1px),
+      linear-gradient(hsl(var(--primary) / 0.032) 1px, transparent 1px);
     background-size: 64px 64px;
     mask-image: linear-gradient(to bottom, black, transparent 84%);
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .animate-blob-slow,
+    .animate-blob-slower,
+    .animate-blob-drift,
+    .animate-shape-float,
+    .animate-shape-float-reverse,
+    .animate-ambient-pulse {
+      animation: none !important;
+      will-change: auto;
+    }
+
     *,
     *::before,
     *::after {
